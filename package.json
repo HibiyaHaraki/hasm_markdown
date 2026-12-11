@@ -12,6 +12,7 @@
     "tauri": "tauri",
     "sync:logo": "node scripts/sync-logo.mjs",
     "check:tauri-build": "node scripts/check-rust-build.mjs",
+    "check:window-config": "node scripts/check-window-config.mjs",
     "check:tauri-buuild": "npm run check:tauri-build",
     "check:react-render": "node scripts/check-browser-smoke.mjs",
     "check:seq-md-01": "node scripts/check-seq-md-01.mjs",
