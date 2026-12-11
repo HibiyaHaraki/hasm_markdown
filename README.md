@@ -45,6 +45,26 @@ The current automated coverage validates the storage/state workflow and focused
 sequence checks. Native GUI acceptance still requires running the packaged Tauri
 application.
 
+## File attachments
+
+Use **Assets → Select file** to register one file at a time. Images are inserted
+as `![alt](asset:alias)` and other files as `[alias](asset:alias)`; either form
+can reference any registered file.
+
+- Images: PNG, JPEG, GIF, WebP, SVG, BMP, AVIF and ICO.
+- Text: UTF-8 `.txt`, `.log`, source code and other listed text extensions appear
+  as literal text. HTML is rendered in a sandbox without scripts or network access.
+- PDF, MP3, WAV, OGG, M4A, MP4 and WebM use the webview's viewer or media
+  controls when available.
+- Other files, including unrecognized binary formats and invalid UTF-8 text,
+  appear as downloadable attachments. Every readable attachment also has a
+  download link.
+
+Preview support depends on the webview's codecs and PDF viewer. Asset bytes are
+loaded into memory, so available memory and webview limits constrain file size.
+See the [asset management architecture](docs/arch/12-SEQ-MD-03_AssetManagement.md)
+for the complete text-extension list and storage behavior.
+
 ## 🧩 Project structure
 
 ```text

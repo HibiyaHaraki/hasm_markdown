@@ -424,6 +424,7 @@ function CloseWorkspaceModal({ onSave, onDiscard, onCancel, busy }) {
 // Function : App
 // Description : Definition of App Componentincluding all component
 // ###################################################
+// [REQ-MD-03-015] Insert asset references at the editor cursor.
 function App() {
 
   // Define Markdown Status
@@ -650,9 +651,11 @@ function App() {
     };
   }, []);
 
-  const insertAssetAtCursor = useCallback((alias) => {
+  const insertAssetAtCursor = useCallback((alias, asset) => {
     const editor = editorRef.current;
-    const insertion = `![alt](asset:${alias})`;
+    const metadata = asset ?? currentPackage?.manifest?.assets?.[alias];
+    const isImage = metadata?.mimeType?.startsWith("image/") || /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico)$/i.test(metadata?.uuid ?? "");
+    const insertion = isImage ? `![alt](asset:${alias})` : `[${alias}](asset:${alias})`;
     if (!editor) {
       setMarkdown((value) => `${value}${value.endsWith("\n") ? "" : "\n"}${insertion}\n`);
       return;
@@ -665,7 +668,7 @@ function App() {
       const position = start + insertion.length;
       setEditorSelectionOffsets(editor, position, position);
     });
-  }, [markdown]);
+  }, [markdown, currentPackage?.manifest]);
 
   const selectDiagnostic = useCallback((asset) => {
     const editor = editorRef.current;

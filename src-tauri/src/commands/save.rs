@@ -211,9 +211,36 @@ fn write_folder(session: &WorkspaceSession, target: &Path, manifest: &AssetManif
 
 #[cfg(test)]
 mod tests {
-    use super::{compute_deltas, normalize_active_manifest};
+    use super::{compute_deltas, normalize_active_manifest, write_archive, write_folder};
     use crate::models::payload::{AssetManifest, RuntimeAssetMetadata};
     use std::collections::HashSet;
+
+    #[test]
+    fn arbitrary_binary_asset_round_trips_into_folder_and_archive() {
+        let base = std::env::temp_dir().join(format!("hasm-asset-save-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&base).unwrap();
+        let source = base.join("source.bin");
+        let bytes = [0, 255, 17, 0, 42];
+        std::fs::write(&source, bytes).unwrap();
+        let mut session = crate::domain::package::create_new(&base).unwrap();
+        session.payload.manifest.assets.insert("binary".into(), RuntimeAssetMetadata {
+            uuid: "binary.bin".into(),
+            relative_path: "assets/binary.bin".into(),
+            resolved_path: source.to_string_lossy().into_owned(),
+            mime_type: "application/octet-stream".into(),
+            ..Default::default()
+        });
+        let manifest = normalize_active_manifest(&session.payload.manifest);
+        let deltas = compute_deltas(&session.payload.manifest, &HashSet::new());
+        let folder = base.join("folder");
+        write_folder(&session, &folder, &manifest, &deltas).unwrap();
+        assert_eq!(std::fs::read(folder.join("assets").join("binary.bin")).unwrap(), bytes);
+        let archive = base.join("result.hasmmd");
+        write_archive(&session, &archive, &manifest, &deltas).unwrap();
+        assert_eq!(crate::services::zip_engine::read_entry_bytes(&archive, "assets/binary.bin").unwrap(), bytes);
+        session.close().unwrap();
+        std::fs::remove_dir_all(base).unwrap();
+    }
 
     #[test]
     fn computes_deleted_added_and_unmodified_assets() {

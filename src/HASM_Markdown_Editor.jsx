@@ -100,7 +100,7 @@ function recalculateMissingAssets(markdown, manifest) {
 // Function : HASM_Markdown_Editor
 // Description : Definition of HASM Markdown Editor Component
 // ###################################################
-// [REQ-MD-02-001][REQ-MD-02-003][REQ-MD-02-004][REQ-MD-02-005][REQ-MD-02-010][REQ-MD-02-020][REQ-MD-02-102]
+// [REQ-MD-02-001][REQ-MD-02-003][REQ-MD-02-004][REQ-MD-02-005][REQ-MD-02-010][REQ-MD-02-020][REQ-MD-02-102][REQ-MD-03-015][REQ-MD-03-040]
 function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatusChange, onEditorReady, onAutosaveComplete, onInsertAsset, currentPackage, viewMode = "split", editorColorMode = "light" }) {
 
   // Define Refs for component state management
@@ -154,16 +154,28 @@ function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatus
 
     let cancelled = false;
     const objectUrls = [];
-    Promise.all(assets.map(async ([alias]) => {
+    Promise.all(assets.map(async ([alias, asset]) => {
       try {
         const payload = await invoke("read_asset_data", { alias });
         const bytes = new Uint8Array(payload.bytes ?? []);
         const url = URL.createObjectURL(new Blob([bytes], { type: payload.mimeType || "application/octet-stream" }));
+        if (cancelled) {
+          URL.revokeObjectURL(url);
+          return null;
+        }
         objectUrls.push(url);
-        return [alias, url];
+        let text;
+        if ((asset.mimeType || payload.mimeType || "").startsWith("text/")) {
+          try {
+            text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+          } catch (error) {
+            warnLog("[SEQ-MD-03][PREVIEW] asset is not UTF-8; offering download", { alias, error: String(error) });
+          }
+        }
+        return [alias, { url, text }];
       } catch (error) {
         warnLog("[SEQ-MD-03][PREVIEW][ERROR] asset data load failed", { alias, error: String(error) });
-        return null;
+        return [alias, { error: true }];
       }
     })).then((entries) => {
       if (!cancelled) setAssetSources(Object.fromEntries(entries.filter(Boolean)));
@@ -317,7 +329,7 @@ function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatus
                     onClick={() => onInsertAsset?.(alias)}
                     aria-label={`Insert ${alias}; preview path available on hover`}
                   >
-                    {assetSources[alias] ? <img src={assetSources[alias]} alt="" aria-hidden="true" /> : <span className="EditorAssetShelf_Placeholder" aria-hidden="true">◇</span>}
+                    {assetSources[alias]?.url && (asset.mimeType?.startsWith("image/") || /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico)$/i.test(asset.uuid ?? "")) ? <img src={assetSources[alias].url} alt="" aria-hidden="true" /> : <span className="EditorAssetShelf_Placeholder" aria-hidden="true">◇</span>}
                     <span className="EditorAssetShelf_Details">
                       <strong>{alias}</strong>
                       <small>{assetUsage.get(alias) ?? 0} {assetUsage.get(alias) === 1 ? "reference" : "references"}</small>

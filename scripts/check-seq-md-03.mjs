@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import http from "node:http";
 import { chromium } from "playwright";
 
@@ -59,6 +60,7 @@ async function browserChecks() {
     const page = await browser.newPage();
     await page.addInitScript(() => {
       window.__md03Invokes = [];
+      window.__md03SelectedFile = "C:/images/arch_v1.png";
       window.__md03Package = {
         uuid: "eval-md-03",
         targetType: "Folder",
@@ -79,14 +81,24 @@ async function browserChecks() {
         invoke: async (command, args) => {
           window.__md03Invokes.push({ command, args });
           if (command === "get_launch_target") return null;
-          if (command === "plugin:dialog|open") return "C:/images/arch_v1.png";
-          if (command === "read_asset_data") return { bytes: [], mimeType: "image/png" };
+          if (command === "plugin:dialog|open") return window.__md03SelectedFile;
+          if (command === "read_asset_data") {
+            const entry = window.__md03Package.manifest.assets[args.alias];
+            if (args.alias === "notes.log") return { bytes: Array.from(new TextEncoder().encode("<hello>\nlog")), mimeType: "text/plain" };
+            if (args.alias === "page.html") return { bytes: Array.from(new TextEncoder().encode("<h1>Page</h1><script>parent.pwned=true</script>")), mimeType: "text/html" };
+            if (args.alias === "drawing.svg") return { bytes: Array.from(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>')), mimeType: "image/svg+xml" };
+            if (args.alias === "bad.log") return { bytes: [0xff], mimeType: "text/plain" };
+            if (args.alias === "unreadable.dat") throw new Error("Cannot read file");
+            return { bytes: [0, 255, 42], mimeType: entry?.mimeType ?? "image/png" };
+          }
           if (command === "register_and_bind_single_asset_path") {
+            const extension = args.sourcePath.split(".").pop();
+            const mimeType = { log: "text/plain", html: "text/html", dat: "application/octet-stream", svg: "image/svg+xml", mp3: "audio/mpeg", mp4: "video/mp4", pdf: "application/pdf" }[extension] ?? "image/png";
             window.__md03Package.manifest.assets[args.customAlias] = {
-              uuid: "new-asset.png",
-              relativePath: "assets/new-asset.png",
+              uuid: `new-asset.${extension}`,
+              relativePath: `assets/new-asset.${extension}`,
               resolvedPath: args.sourcePath,
-              mimeType: "image/png",
+              mimeType,
               size: 10,
               isExternal: true,
               isDeleted: false,
@@ -123,14 +135,16 @@ async function browserChecks() {
     const alias = page.locator(".AssetWindow_AliasForm input");
     await record("TC-MD-03-E2E-002", "Single File Picker Selection", async () => {
       assert(await page.locator(".AssetWindow_Dropzone").count() === 0, "drag-and-drop surface is still rendered");
-      await page.getByRole("button", { name: "Select image" }).click();
+      await page.getByRole("button", { name: "Select file" }).click();
       assert(await alias.inputValue() === "arch_v1.png", "single file picker did not select the mocked image path");
     });
 
     await record("TC-MD-03-E2E-003", "Alias Collision Rejected", async () => {
+      const before = await page.getByRole("textbox", { name: "Markdown editor" }).textContent();
       await alias.fill("deleted");
       await page.getByRole("button", { name: "Register" }).click();
       assert((await page.locator(".AssetWindow_Error").textContent()).includes("Alias or reserved name already exists"), "alias collision was accepted");
+      assert(await page.getByRole("textbox", { name: "Markdown editor" }).textContent() === before, "rejected registration inserted a reference");
     });
 
     await record("TC-MD-03-E2E-001", "Single File Picker Registration and Cursor Insertion", async () => {
@@ -197,6 +211,60 @@ async function browserChecks() {
       assert(await page.locator(".missing-asset-warning").count() === 0, "valid reference kept a stale preview warning");
     });
 
+    await record("TC-MD-03-REACT-009", "Register and Preview File Attachments", async () => {
+      for (const filename of ["notes.log", "page.html", "file.dat", "drawing.svg", "audio.mp3", "video.mp4", "document.pdf"]) {
+        await page.evaluate((name) => { window.__md03SelectedFile = `C:/files/${name}`; }, filename);
+        await page.getByRole("button", { name: "Open workspace menu" }).click();
+        const toggle = page.getByRole("button", { name: /appearance/i });
+        if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+        await page.getByRole("button", { name: "Open asset library" }).click();
+        await page.getByRole("button", { name: "Select file" }).click();
+        await page.getByRole("button", { name: "Register", exact: true }).click();
+        await page.getByRole("button", { name: "Close assets" }).click();
+      }
+      const preview = page.locator(".HASM_Markdown_Editor_ViewerCol_Viewer");
+      await preview.locator("pre code").waitFor();
+      assert((await preview.locator("pre code").textContent()).includes("<hello>\nlog"), "UTF-8 text was not rendered as literal text");
+      await preview.locator('iframe[title="page.html"]').waitFor();
+      assert(await preview.locator('iframe[title="page.html"]').getAttribute("sandbox") === "", "HTML preview is not sandboxed");
+      assert((await preview.locator('iframe[title="page.html"]').getAttribute("srcdoc")).includes("default-src 'none'"), "HTML preview has no restrictive content policy");
+      assert(await preview.frameLocator('iframe[title="page.html"]').locator("h1").textContent() === "Page", "HTML content did not render");
+      assert(await page.evaluate(() => window.pwned !== true), "HTML attachment executed a script");
+      assert(await preview.locator('a[download="file.dat"]').count() === 1, "binary attachment has no download link");
+      assert(await preview.locator('img[alt="alt"]').count() >= 1, "SVG was not rendered as an image");
+      assert(await preview.locator("audio[controls]").count() === 1 && await preview.locator("video[controls]").count() === 1, "media controls were not rendered");
+      assert(await preview.locator('iframe[title="document.pdf"][sandbox]').count() === 1, "PDF preview was not sandboxed");
+      const content = await editor.textContent();
+      assert(content.includes("[notes.log](asset:notes.log)") && content.includes("![alt](asset:drawing.svg)"), "insertion did not select file/image Markdown syntax");
+      const pickerCalls = await page.evaluate(() => window.__md03Invokes.filter(({ command }) => command === "plugin:dialog|open"));
+      assert(pickerCalls.at(-1).args.options.multiple === false && !pickerCalls.at(-1).args.options.filters, "picker restricted file types or allowed multiple files");
+      const downloadPromise = page.waitForEvent("download");
+      await preview.locator('a[download="file.dat"]').click();
+      const download = await downloadPromise;
+      assert(download.suggestedFilename() === "file.dat", "binary download filename was not preserved");
+      assert((await readFile(await download.path())).equals(Buffer.from([0, 255, 42])), "binary download bytes changed");
+    });
+
+    await record("TC-MD-03-REACT-010", "Missing Attachments and Unreadable Bytes", async () => {
+      for (const filename of ["bad.log", "unreadable.dat"]) {
+        await page.evaluate((name) => { window.__md03SelectedFile = `C:/files/${name}`; }, filename);
+        await page.getByRole("button", { name: "Open workspace menu" }).click();
+        const toggle = page.getByRole("button", { name: /appearance/i });
+        if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+        await page.getByRole("button", { name: "Open asset library" }).click();
+        await page.getByRole("button", { name: "Select file" }).click();
+        await page.getByRole("button", { name: "Register", exact: true }).click();
+        await page.getByRole("button", { name: "Close assets" }).click();
+      }
+      await page.locator('a[download="bad.log"]').waitFor();
+      await page.getByText("unreadable.dat - Asset could not be read").waitFor();
+      assert(await page.locator('a[download="unreadable.dat"]').count() === 0, "unreadable asset offered a download");
+      await editor.fill("[missing](asset:unknown)");
+      await page.locator(".missing-asset-warning").waitFor();
+      assert((await page.locator(".missing-asset-warning").textContent()).includes("Missing File"), "missing link did not show a warning");
+      assert(await page.locator('a[download="unknown"]').count() === 0, "missing attachment was downloadable");
+    });
+
     await browser.close();
   } finally {
     await stopProcess(vite);
@@ -214,6 +282,14 @@ await record("TC-MD-03-RUST-002", "Soft Delete Metadata Contract", async () => {
 });
 await record("TC-MD-03-RUST-003", "Soft-Deleted Alias Collision", async () => {
   const result = await import("node:child_process").then(({ spawnSync }) => spawnSync("cargo", ["test", "--manifest-path", "src-tauri/Cargo.toml", "validate_alias_reserves_soft_deleted_entries", "--", ""], { cwd: root, encoding: "utf8" }));
+  assert(result.status === 0, `${result.stdout}\n${result.stderr}`);
+});
+const readTest = await import("node:child_process").then(({ spawnSync }) => spawnSync("cargo", ["test", "--manifest-path", "src-tauri/Cargo.toml", "archive_reads_new_external_and_saved_bytes_and_reports_missing"], { cwd: root, encoding: "utf8" }));
+for (const [id, name] of [["TC-MD-03-RUST-004", "External and Archive Asset Bytes"], ["TC-MD-03-RUST-005", "Unreadable Asset Source"]]) {
+  await record(id, name, () => assert(readTest.status === 0, `${readTest.stdout}\n${readTest.stderr}`));
+}
+await record("TC-MD-03-RUST-006", "Binary Folder and Archive Save", async () => {
+  const result = await import("node:child_process").then(({ spawnSync }) => spawnSync("cargo", ["test", "--manifest-path", "src-tauri/Cargo.toml", "arbitrary_binary_asset_round_trips_into_folder_and_archive"], { cwd: root, encoding: "utf8" }));
   assert(result.status === 0, `${result.stdout}\n${result.stderr}`);
 });
 
