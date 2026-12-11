@@ -37,11 +37,12 @@ function highlightMarkdown(markdown) {
     if (/^#{1,6}\s/.test(line)) return `<span class="MarkdownSyntax_Heading">${escaped}</span>`;
     if (/^\s*[-*+]\s/.test(line)) return escaped.replace(/^(\s*[-*+]\s)/, '<span class="MarkdownSyntax_Marker">$1</span>');
     if (/^\s*>\s?/.test(line)) return `<span class="MarkdownSyntax_Quote">${escaped}</span>`;
-    return escaped
-      .replace(/(!?\[[^\]]*\]\([^)]*\))/g, '<span class="MarkdownSyntax_Link">$1</span>')
-      .replace(/(`[^`]*`)/g, '<span class="MarkdownSyntax_Code">$1</span>')
-      .replace(/(\*\*[^*]+\*\*|__[^_]+__)/g, '<span class="MarkdownSyntax_Strong">$1</span>')
-      .replace(/(\*[^*]+\*|_[^_]+_)/g, '<span class="MarkdownSyntax_Emphasis">$1</span>');
+    return escaped.replace(/!?\[[^\]]*\]\([^)]*\)|`[^`]*`|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_/g, (match) => {
+      const kind = match.startsWith("[") || match.startsWith("![") ? "Link"
+        : match.startsWith("`") ? "Code"
+          : match.startsWith("**") || match.startsWith("__") ? "Strong" : "Emphasis";
+      return `<span class="MarkdownSyntax_${kind}">${match}</span>`;
+    });
   }).join("\n");
 }
 
@@ -99,6 +100,7 @@ function recalculateMissingAssets(markdown, manifest) {
 // Function : HASM_Markdown_Editor
 // Description : Definition of HASM Markdown Editor Component
 // ###################################################
+// [REQ-MD-02-001][REQ-MD-02-003][REQ-MD-02-004][REQ-MD-02-005][REQ-MD-02-010][REQ-MD-02-020][REQ-MD-02-102]
 function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatusChange, onEditorReady, onAutosaveComplete, onInsertAsset, currentPackage, viewMode = "split", editorColorMode = "light" }) {
 
   // Define Refs for component state management

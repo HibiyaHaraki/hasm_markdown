@@ -20,16 +20,19 @@ pub const MAIN_WINDOW_LABEL: &str = "main";
 pub const MIN_SPLASH_DURATION: Duration = Duration::from_secs(5);
 pub const SPLASH_READY_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// [REQ-MD-01-005] Tracks splash timing and handoff.
 pub struct SplashState {
     started_at: Instant,
     finished: AtomicBool,
 }
 
 impl SplashState {
+    /// [REQ-MD-01-005] Start tracking splash display time.
     pub fn new() -> Self {
         Self { started_at: Instant::now(), finished: AtomicBool::new(false) }
     }
 
+    /// [REQ-MD-01-005] Calculate the remaining minimum display time.
     pub fn remaining_min_display(&self) -> Duration {
         MIN_SPLASH_DURATION.saturating_sub(self.started_at.elapsed())
     }
@@ -46,7 +49,7 @@ impl Default for SplashState {
     }
 }
 
-/// The splash is only shown for plain launches; a launch target means another app handed off a document.
+/// [REQ-MD-01-005] The splash is only shown for plain launches.
 pub fn should_show_splash(launch_path: Option<&str>) -> bool {
     launch_path.map_or(true, |path| path.trim().is_empty())
 }
@@ -62,7 +65,7 @@ fn show_main_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     Ok(())
 }
 
-/// SEQ-MD-01 / Phase 0: create the splash (declared with `create: false`) or show `main` directly.
+/// [REQ-MD-01-005] SEQ-MD-01 / Phase 0: create the splash or show `main` directly.
 /// Requires `SplashState` to be managed first; the clock starts there.
 pub fn start<R: Runtime>(app: &AppHandle<R>, show_splash: bool) -> Result<(), String> {
     if !show_splash {
@@ -123,7 +126,7 @@ fn finish_splash<R: Runtime>(app: &AppHandle<R>, timed_out: bool) -> Result<(), 
     Ok(())
 }
 
-/// Finishes the splash on a background thread after `delay`, keeping the UI thread free.
+/// [REQ-MD-01-005] Finish the splash after `delay` without blocking the UI thread.
 pub fn schedule_finish<R: Runtime>(app: AppHandle<R>, delay: Duration, timed_out: bool) {
     std::thread::spawn(move || {
         std::thread::sleep(delay);
@@ -133,6 +136,7 @@ pub fn schedule_finish<R: Runtime>(app: AppHandle<R>, delay: Duration, timed_out
     });
 }
 
+/// [REQ-MD-01-005] Schedule the frontend-ready splash handoff.
 #[tauri::command]
 pub fn close_splashscreen(app: AppHandle, state: tauri::State<'_, SplashState>) -> Result<(), String> {
     init_logger();

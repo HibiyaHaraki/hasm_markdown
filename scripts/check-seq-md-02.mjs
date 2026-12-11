@@ -54,6 +54,14 @@ async function checkResolverContract() {
     assert(missingHtml.includes("Missing File"), "missing-asset warning text does not match the evaluation contract");
   });
 
+  await record("TC-MD-02-REACT-006", "Missing Asset Warning Escapes HTML", () => {
+    const renderer = createAssetMarkdownIt({ manifest: { assets: {} }, missingAssets: [] });
+    const html = renderer.render("![<script>](asset:missing)");
+    assert(html.includes("missing-asset-warning"), "missing asset was not marked");
+    assert(html.includes("&lt;script&gt;"), "missing asset warning did not escape the image text");
+    assert(!html.includes("<script>"), "missing asset warning injected an HTML element");
+  });
+
   await record("TC-MD-02-REACT-004-LINES", "Missing Asset Line Detection", () => {
     const lines = findMissingAssetLines("![ok](asset:ok)\n![bad](asset:unknown)", { assets: { ok: {} } }, [{ alias: "unknown" }]);
     assert(lines.has(2) && lines.size === 1, "missing asset line detection is incorrect");
@@ -262,7 +270,7 @@ async function checkBrowserContract() {
 async function checkRustContract() {
   const rustTests = spawnSync("cargo", ["test", "--manifest-path", "src-tauri/Cargo.toml", "--", "--nocapture"], { cwd: root, encoding: "utf8" });
   const rustOutput = `${rustTests.stdout || ""}\n${rustTests.stderr || ""}`;
-  await record("TC-MD-01-RUST-001", "Fast Local UTF-8 Write", () => {
+  await record("TC-MD-02-RUST-001", "Fast Local UTF-8 Write", () => {
     assert(rustTests.status === 0 && rustOutput.includes("local_autosave_atomically_replaces_utf8_markdown"), rustOutput);
   });
   await record("TC-MD-02-RUST-002", "Atomic Local Rename", () => {

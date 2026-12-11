@@ -24,6 +24,8 @@
 - Maintain existing public interfaces and serialized data shapes unless the requirement explicitly changes them.
 - Handle errors explicitly; avoid panics, unchecked assumptions, and silent failure for filesystem, archive, IPC, and workspace-lock operations.
 - Add concise comments to relate non-obvious logic to the relevant `SEQ-MD-*` architecture flow.
+- Follow [`docs/traceability.md`](../docs/traceability.md): every exported JavaScript function, class, constant, or component, Rust public function/struct/enum (including `pub(crate)` functions), and Tauri command MUST have at least one applicable existing `[REQ-MD-...]` tag in the contiguous comment block directly above its declaration. Rust attributes may intervene; for a trailing `export default Name`, tag the declaration of `Name`. Private helpers are covered by their exported parent. Do not invent a link when the code does not implement or support the requirement; report the gap instead.
+- Every requirement MUST have at least one positive and one negative case, with at least two distinct test IDs, documented in [`docs/eval/`](../docs/eval/). Name the real automated test target where one exists, and distinguish manual, unexecuted, and mock-IPC cases from passing native IPC tests. Run `npm run test:traceability`; regenerate [`docs/traceability-matrix.md`](../docs/traceability-matrix.md) with `npm run build:traceability` whenever requirements, cases, or tags change. Report existing gaps rather than hiding them.
 - Add sequence-tagged logs at important operation boundaries so execution can be compared with [`docs/arch/`](docs/arch/), for example `[SEQ-MD-01][IMPORT]`.
 - Always use the shared `hasm_logger` functions for application logging. Use the JavaScript logger in `src/hasm_logger`, the Rust logger in `src-tauri/src/hasm_logger`, and the Python logger when working in Python. Do not add ad hoc logging frameworks or raw `console` logging for application events.
 - Never log secrets, credentials, or unnecessary full document/asset contents.
@@ -37,8 +39,10 @@
   - `npm run check:tauri-build`
   - `npm run check:react-render`
   - `npm run check`
+  - `npm run test:traceability` (requirement / test / code linkage)
 - Keep tests deterministic and avoid relying on local absolute paths, timing-sensitive behavior, or network access.
 - Report validation run results and any checks that could not be run.
+- Run `npm run test:all` when practical and inspect `test-results/index.html`; distinguish mocked frontend IPC from native Tauri command coverage.
 - Logging format of the test script is fixed
   - If test fail, please provide detail error messages
   - IF test pass, please return RESULT, TEST ID, and TEST NAME
@@ -46,6 +50,7 @@
   ## UI Design Policy
 
   The canonical UI policy is [`docs/design-policy.md`](../docs/design-policy.md). Apply it to every page, state, dialog, and responsive breakpoint:
+  Compare shared chrome, controls, typography, theme behavior, and responsive layouts with the HASM host as described in [`docs/design-alignment.md`](../docs/design-alignment.md). Reuse the host's visual language where the workflows correspond, while retaining Markdown-specific editor features.
 
   - Design for Serenity, Paper and Ink, and Mathematical Minimalism. Use generous whitespace, crisp geometric borders, restrained motion, and a calm high-end writing atmosphere.
   - Use `Yu Mincho`, `游明朝`, `Georgia`, or `serif` for editor, Markdown preview, and body content. Keep at least `0.03em` letter spacing and `1.7` to `1.8` line height for serif content.

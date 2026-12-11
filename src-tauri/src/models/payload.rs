@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+/// [REQ-MD-01-030][REQ-MD-03-014][REQ-MD-03-022] Runtime asset metadata.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeAssetMetadata {
@@ -22,6 +23,7 @@ pub struct RuntimeAssetMetadata {
     pub deleted_at: Option<String>,
 }
 
+/// [REQ-MD-01-030][REQ-MD-04-032] Asset manifest and portable paths.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetManifest {
@@ -35,6 +37,7 @@ fn default_manifest_version() -> String {
     "1".to_string()
 }
 
+/// [REQ-MD-02-003][REQ-MD-06-002] Missing asset details and referenced lines.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct MissingAssetInfo {
@@ -44,6 +47,7 @@ pub struct MissingAssetInfo {
     pub referenced_lines: Vec<usize>,
 }
 
+/// [REQ-MD-06-003] Workspace warning details.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PackageWarning {
@@ -51,6 +55,7 @@ pub struct PackageWarning {
     pub filename: String,
 }
 
+/// [REQ-MD-01-010][REQ-MD-01-011][REQ-MD-01-012] Supported workspace targets.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub enum TargetType {
@@ -59,6 +64,7 @@ pub enum TargetType {
     Unbound,
 }
 
+/// [REQ-MD-01-031] Mounted workspace state returned to the frontend.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PackageStatePayload {
@@ -75,6 +81,7 @@ pub struct PackageStatePayload {
     pub warnings: Vec<PackageWarning>,
 }
 
+/// [REQ-MD-05-031] Workspace close result returned to the frontend.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceClosePayload {
@@ -84,6 +91,7 @@ pub struct WorkspaceClosePayload {
     pub closed_at: String,
 }
 
+/// [REQ-MD-01-020][REQ-MD-05-021] Process lock state.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LockPayload {
     pub pid: u32,

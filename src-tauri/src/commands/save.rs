@@ -10,6 +10,7 @@ use tauri::Emitter;
 use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
 
+/// [REQ-MD-04-010][REQ-MD-04-011][REQ-MD-04-012] Asset delta lists.
 #[derive(Debug, Default, Clone)]
 pub struct AssetDeltaContext {
     pub delete_list: Vec<String>,
@@ -24,6 +25,7 @@ struct SaveProgress {
     percentage: f32,
 }
 
+/// [REQ-MD-04-010][REQ-MD-04-011][REQ-MD-04-012] Classify asset changes.
 pub fn compute_deltas(manifest: &AssetManifest, target_entries: &HashSet<String>) -> AssetDeltaContext {
     let mut result = AssetDeltaContext::default();
     for (alias, asset) in &manifest.assets {
@@ -38,6 +40,7 @@ pub fn compute_deltas(manifest: &AssetManifest, target_entries: &HashSet<String>
     result
 }
 
+/// [REQ-MD-04-042] Save result used to update the frontend state.
 #[derive(serde::Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveExecutionPayload {
@@ -52,6 +55,7 @@ pub struct SaveExecutionPayload {
     pub warnings: Vec<crate::models::payload::PackageWarning>,
 }
 
+/// [REQ-MD-04-001][REQ-MD-04-002][REQ-MD-04-003][REQ-MD-04-042] Save or export the workspace.
 #[tauri::command]
 pub fn execute_package_save_or_export(
     state: tauri::State<'_, AppState>,
@@ -112,6 +116,7 @@ fn emit_progress(app: &tauri::AppHandle, stage: &str, percentage: f32) {
     let _ = app.emit("save_progress", SaveProgress { stage: stage.to_string(), percentage });
 }
 
+/// [REQ-MD-04-030][REQ-MD-04-032] Remove deleted metadata and normalize active paths.
 pub fn normalize_active_manifest(manifest: &AssetManifest) -> AssetManifest {
     let mut normalized = manifest.clone();
     normalized.assets.retain(|_, asset| !asset.is_deleted);

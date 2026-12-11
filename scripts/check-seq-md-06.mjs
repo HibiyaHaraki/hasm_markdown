@@ -254,6 +254,36 @@ try {
     assert(await editor.textContent() === "first\nsecond", `Enter produced unexpected editor content: ${JSON.stringify(await editor.textContent())}`);
   });
 
+  await record("TC-MD-02-REACT-007", "Independent Appearance and Markdown Syntax", async () => {
+    const editor = editorPage.getByRole("textbox", { name: "Markdown editor" });
+    const markdown = "# Heading\n- item\n[link](https://example.test) `code` **strong** *emphasis*";
+    await editor.fill(markdown);
+    await editor.blur();
+    for (const kind of ["Heading", "Marker", "Link", "Code", "Strong", "Emphasis"]) {
+      assert(await editor.locator(`.MarkdownSyntax_${kind}`).count() === 1, `${kind} syntax was not highlighted`);
+    }
+    const theme = await editorPage.locator("html").getAttribute("data-theme");
+    await openWorkspaceMenu(editorPage);
+    const appearance = editorPage.getByRole("button", { name: /appearance/i });
+    if (await appearance.getAttribute("aria-expanded") !== "true") await appearance.click();
+    await editorPage.locator("#global-menu-appearance").waitFor();
+    await editorPage.getByRole("button", { name: "Editor dark" }).click();
+    assert(await editorPage.locator(".HASM_Markdown_Editor").evaluate((element) => element.classList.contains("EditorColor_dark")), "dark editor appearance was not applied");
+    await editorPage.getByRole("button", { name: "Editor light" }).click();
+    assert(await editorPage.locator(".HASM_Markdown_Editor").evaluate((element) => element.classList.contains("EditorColor_light")), "light editor appearance was not applied");
+    assert(await editorPage.locator("html").getAttribute("data-theme") === theme, "editor appearance changed the application theme");
+    assert(await editor.textContent() === markdown, "appearance changes altered the Markdown buffer");
+    await editorPage.getByRole("button", { name: /close menu/i }).click();
+  });
+
+  await record("TC-MD-02-REACT-008", "Plain Text Has No Syntax Markers", async () => {
+    const editor = editorPage.getByRole("textbox", { name: "Markdown editor" });
+    await editor.fill("plain text without Markdown syntax");
+    await editor.blur();
+    assert(await editor.locator('[class^="MarkdownSyntax_"]').count() === 0, "plain text received a Markdown syntax marker");
+    assert(await editor.textContent() === "plain text without Markdown syntax", "plain text buffer changed");
+  });
+
   await record("TC-MD-06-REACT-003", "Theme Variable API Contract", () => {
     const variables = getThemeVariables("high-contrast");
     assert(variables["--theme-primary"] === getPatternById("high-contrast").colors.mainColor, "submodule theme variable contract changed");

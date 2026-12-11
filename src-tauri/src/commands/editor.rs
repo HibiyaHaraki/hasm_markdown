@@ -4,6 +4,7 @@ use crate::AppState;
 use crate::logger::init_logger;
 use log::debug;
 
+/// [REQ-MD-02-023] Persist the active workspace's local Markdown buffer.
 #[tauri::command]
 pub fn save_local_markdown_buffer(state: tauri::State<'_, AppState>, uuid: String, content: String) -> Result<PackageStatePayload, String> {
     // SEQ-MD-02 writes only the local Markdown buffer; package archival is a separate action.

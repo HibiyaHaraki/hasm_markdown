@@ -63,6 +63,7 @@ try {
       const buttons = [...screen.querySelectorAll(".BootScreen_Actions > button")];
       return {
         panelWidth: panel.getBoundingClientRect().width,
+        panelPadding: getComputedStyle(panel).padding,
         overflow: screen.scrollWidth > screen.clientWidth,
         stacked: buttons.every((button) => Math.abs(button.getBoundingClientRect().width - buttons[0].getBoundingClientRect().width) < 1),
         menuInside: document.querySelector(".Menu_Toggle").getBoundingClientRect().right <= innerWidth,
@@ -70,6 +71,9 @@ try {
     });
     if (layout.panelWidth > 620 || layout.overflow || !layout.stacked || !layout.menuInside) {
       throw new Error(`Selection layout failed at ${width}x${height} (${theme}): ${JSON.stringify(layout)}`);
+    }
+    if (width <= 560 && layout.panelPadding !== "28px 22px") {
+      throw new Error(`Selection panel padding differs from HASM at ${width}px (${theme}): ${layout.panelPadding}`);
     }
     await page.getByRole("button", { name: "Open Demo Workspace", exact: true }).scrollIntoViewIfNeeded();
     if (!await page.getByRole("button", { name: "Open Demo Workspace", exact: true }).isVisible()) {

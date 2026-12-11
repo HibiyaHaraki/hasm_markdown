@@ -1,11 +1,13 @@
 use std::path::PathBuf;
 
+/// [REQ-MD-01-001] Supported CLI execution modes.
 pub enum Command {
     Verify { path: PathBuf, json: bool },
     Preview { path: PathBuf },
     Open { path: Option<PathBuf> },
 }
 
+/// [REQ-MD-01-001] Parse CLI execution modes and paths.
 pub fn parse(args: impl Iterator<Item = String>) -> Result<Option<Command>, String> {
     // REQ-MD-01-001: map verify, preview, open, and direct-path invocation.
     let mut values = args.skip(1);

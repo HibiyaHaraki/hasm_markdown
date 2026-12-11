@@ -38,6 +38,7 @@ const resolveArchiveDefaultPath = async (currentPackage) => {
 // Function : Menu
 // Description : Definition of Global Menu Component
 // ###################################################
+// [REQ-MD-06-001][REQ-MD-06-002][REQ-MD-06-003][REQ-MD-06-020][REQ-MD-06-024][REQ-MD-06-025]
 function Menu({
   markdown,
   currentPackage,

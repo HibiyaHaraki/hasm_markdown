@@ -6,6 +6,7 @@ use std::fs;
 use std::path::Path;
 use log::{debug, warn};
 
+/// [REQ-MD-01-002] Report headless verification results and exit status.
 pub fn execute(path: &Path, json: bool) -> i32 {
     // SEQ-MD-01 / CLI verify: remain headless and terminate with validation status.
     eprintln!("[SEQ-MD-01][CLI-VERIFY] start target={} json={json}", path.display());
@@ -26,6 +27,7 @@ pub fn execute(path: &Path, json: bool) -> i32 {
     if valid { 0 } else { 1 }
 }
 
+/// [REQ-MD-01-002][REQ-MD-01-013] Verify archive or folder workspace metadata.
 pub fn verify(path: &Path) -> CliVerifyResult {
     let mut missing_assets = Vec::new();
     let mut warnings = Vec::new();

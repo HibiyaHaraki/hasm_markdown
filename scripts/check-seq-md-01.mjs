@@ -272,6 +272,10 @@ record("TC-MD-01-RUST-001", "Lock File Payload Generation", () => assert(rustTes
 record("TC-MD-01-RUST-002", "Path Expansion Unit Test", () => assert(rustTests.status === 0 && rustOutput.includes("resolves_folder_relative_asset_path"), rustOutput));
 record("TC-MD-01-RUST-003", "CLI Verification SLA", () => assert(rustTests.status === 0, rustOutput));
 record("TC-MD-01-RUST-004", "Non-Existent Path Handler", () => assert(rustTests.status === 0 && rustOutput.includes("open_archive_reports_not_found_without_creating_temp_workspace"), rustOutput));
+record("TC-MD-01-RUST-006", "New Workspace Local Scaffold", () => assert(rustTests.status === 0 && rustOutput.includes("new_workspace_scaffolds_empty_local_assets"), rustOutput));
+record("TC-MD-01-RUST-007", "New Workspace Rejects File Base", () => assert(rustTests.status === 0 && rustOutput.includes("new_workspace_rejects_file_as_base_without_modifying_it"), rustOutput));
+record("TC-MD-01-RUST-008", "Folder Opens Without Manifest", () => assert(rustTests.status === 0 && rustOutput.includes("folder_mount_without_assets_json_opens_with_empty_manifest"), rustOutput));
+record("TC-MD-01-RUST-009", "Folder Manifest Reader Errors", () => assert(rustTests.status === 0 && rustOutput.includes("read_folder_manifest_defaults_missing_file_and_reports_other_failures"), rustOutput));
 record("TC-MD-01-E2E-001", "Selective Unpack and Streaming", () => assert(rustTests.status === 0 && rustOutput.includes("archive_import_extracts_metadata_only_and_resolves_stream_paths"), rustOutput));
 record("TC-MD-01-E2E-002", "Workspace Process Lock Conflict", () => assert(rustTests.status === 0 && rustOutput.includes("acquire_rejects_active_process_lock"), rustOutput));
 record("TC-MD-01-E2E-003", "Folder Workspace Asset Mount", () => assert(rustTests.status === 0 && rustOutput.includes("folder_mount_keeps_assets_external_and_resolves_absolute_paths"), rustOutput));

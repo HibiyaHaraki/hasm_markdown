@@ -11,6 +11,7 @@ function sanitizeAlias(filename) {
   return String(filename ?? "asset").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]/g, "_") || "asset";
 }
 
+// [REQ-MD-03-001][REQ-MD-03-002][REQ-MD-03-011][REQ-MD-03-012][REQ-MD-03-013][REQ-MD-03-020][REQ-MD-03-021]
 function AssetWindow({ currentPackage, markdown, onPackageChange, onInsertAsset, onClose }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [alias, setAlias] = useState("");
