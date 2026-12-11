@@ -4,6 +4,7 @@ pub mod save;
 pub mod splash;
 pub mod workspace;
 
+/// [REQ-MD-06-023] Persisted compatibility theme configuration.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppThemeConfig {
@@ -12,6 +13,7 @@ pub struct AppThemeConfig {
 	pub warning_color: String,
 }
 
+/// [REQ-MD-06-022][REQ-MD-06-023] Validate compatibility theme configuration.
 pub fn theme_config_for(theme: &str) -> Result<AppThemeConfig, String> {
 	let (accent_color, warning_color) = match theme {
 		"Light" => ("#17324d", "#ef4444"),
@@ -26,6 +28,7 @@ pub fn theme_config_for(theme: &str) -> Result<AppThemeConfig, String> {
 	})
 }
 
+/// [REQ-MD-06-023] Persist the compatibility theme.
 #[tauri::command]
 pub fn update_app_theme_config(app: tauri::AppHandle, theme: String) -> Result<(), String> {
 	use std::fs;
@@ -41,6 +44,7 @@ pub fn update_app_theme_config(app: tauri::AppHandle, theme: String) -> Result<(
 	fs::rename(temporary_path, config_path).map_err(|error| error.to_string())
 }
 
+/// [REQ-MD-06-023] Restore the compatibility theme.
 #[tauri::command]
 pub fn get_app_theme_config(app: tauri::AppHandle) -> Result<String, String> {
 	use std::fs;

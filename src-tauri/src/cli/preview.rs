@@ -4,6 +4,7 @@ use std::fs;
 use std::path::Path;
 use log::debug;
 
+/// [REQ-MD-01-003][REQ-MD-01-013] Preview a folder with resolved asset links.
 pub fn execute(path: &Path) -> Result<(), String> {
     // SEQ-MD-01 / CLI preview: Folder Type only; never launch the GUI.
     eprintln!("[SEQ-MD-01][CLI-PREVIEW] start target={}", path.display());

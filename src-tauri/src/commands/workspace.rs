@@ -7,6 +7,7 @@ use tauri::Manager;
 use crate::logger::init_logger;
 use log::{error, info};
 
+/// [REQ-MD-01-010][REQ-MD-01-031] Mount an archive and commit its workspace state.
 #[tauri::command(rename_all = "snake_case")]
 pub fn open_archive_workspace(state: tauri::State<'_, AppState>, app: tauri::AppHandle, archive_path: String) -> Result<PackageStatePayload, String> {
     // SEQ-MD-01 / Phase 4: commit only after lock, handles, metadata, and path resolution succeed.
@@ -17,6 +18,7 @@ pub fn open_archive_workspace(state: tauri::State<'_, AppState>, app: tauri::App
     replace_session(state, session)
 }
 
+/// [REQ-MD-01-011][REQ-MD-01-013][REQ-MD-01-031] Mount a folder and commit its state.
 #[tauri::command(rename_all = "snake_case")]
 pub fn open_folder_workspace(state: tauri::State<'_, AppState>, app: tauri::AppHandle, folder_path: String) -> Result<PackageStatePayload, String> {
     init_logger();
@@ -26,6 +28,7 @@ pub fn open_folder_workspace(state: tauri::State<'_, AppState>, app: tauri::AppH
     replace_session(state, session)
 }
 
+/// [REQ-MD-01-012][REQ-MD-01-031] Create and commit an unbound workspace.
 #[tauri::command]
 pub fn create_new_package(state: tauri::State<'_, AppState>, app: tauri::AppHandle) -> Result<PackageStatePayload, String> {
     init_logger();
@@ -35,6 +38,7 @@ pub fn create_new_package(state: tauri::State<'_, AppState>, app: tauri::AppHand
     replace_session(state, session)
 }
 
+/// [REQ-MD-05-004][REQ-MD-05-021][REQ-MD-05-022][REQ-MD-05-030] Close and clean up the workspace.
 #[tauri::command(rename_all = "snake_case")]
 pub fn close_and_cleanup_workspace(state: tauri::State<'_, AppState>, uuid: String, force_discard: Option<bool>) -> Result<WorkspaceClosePayload, String> {
     let mut active = state.workspace.lock().map_err(|_| "Failed to lock workspace state")?;

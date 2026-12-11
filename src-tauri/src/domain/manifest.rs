@@ -8,7 +8,7 @@ use std::path::Path;
 
 pub const EMPTY_MANIFEST_JSON: &str = r#"{"version":"1","assets":{}}"#;
 
-/// SEQ-MD-01 / Mode B: a folder without registered assets may omit `assets.json`
+/// [REQ-MD-01-013] SEQ-MD-01 / Mode B: a folder without registered assets may omit `assets.json`
 /// (HASM scaffolds entity folders with only `main.md` and `assets/`), so a missing
 /// manifest is treated as empty. Any other read failure is still reported.
 pub fn read_folder_manifest(folder_path: &Path) -> Result<String, PackageError> {
@@ -22,6 +22,7 @@ pub fn read_folder_manifest(folder_path: &Path) -> Result<String, PackageError> 
     }
 }
 
+/// [REQ-MD-03-013][REQ-MD-03-100] Reserve existing and deleted asset aliases.
 pub fn validate_alias(manifest: &AssetManifest, alias: &str) -> Result<(), PackageError> {
     let alias = alias.trim();
     if alias.is_empty() || alias.contains('/') || alias.contains('\\') || manifest.assets.contains_key(alias) {
@@ -30,6 +31,7 @@ pub fn validate_alias(manifest: &AssetManifest, alias: &str) -> Result<(), Packa
     Ok(())
 }
 
+/// [REQ-MD-01-030] Resolve manifest paths for the mounted workspace.
 pub fn parse_and_resolve(
     raw: &str,
     target_root: &Path,
@@ -48,6 +50,7 @@ pub fn parse_and_resolve(
     Ok(manifest)
 }
 
+/// [REQ-MD-04-032] Omit runtime paths from serialized manifest data.
 pub fn portable_json(manifest: &AssetManifest) -> Result<String, PackageError> {
     let mut portable = manifest.clone();
     for asset in portable.assets.values_mut() {

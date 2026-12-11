@@ -24,7 +24,8 @@
 - Maintain existing public interfaces and serialized data shapes unless the requirement explicitly changes them.
 - Handle errors explicitly; avoid panics, unchecked assumptions, and silent failure for filesystem, archive, IPC, and workspace-lock operations.
 - Add concise comments to relate non-obvious logic to the relevant `SEQ-MD-*` architecture flow.
-- Follow [`docs/traceability.md`](../docs/traceability.md): tag exported JavaScript items, Rust public functions/structs/enums, and Tauri commands with existing `[REQ-MD-...]` IDs in their immediately preceding comment block. Document at least one distinct positive and one distinct negative case for every requirement; link cases to real automated targets where available. Run `npm run test:traceability` and regenerate the matrix with `npm run build:traceability` after changes to requirements, cases, or tags. Do not label manual or unexecuted cases as passing.
+- Follow [`docs/traceability.md`](../docs/traceability.md): every exported JavaScript function, class, constant, or component, Rust public function/struct/enum (including `pub(crate)` functions), and Tauri command MUST have at least one applicable existing `[REQ-MD-...]` tag in the contiguous comment block directly above its declaration. Rust attributes may intervene; for a trailing `export default Name`, tag the declaration of `Name`. Private helpers are covered by their exported parent. Do not invent a link when the code does not implement or support the requirement; report the gap instead.
+- Every requirement MUST have at least one positive and one negative case, with at least two distinct test IDs, documented in [`docs/eval/`](../docs/eval/). Name the real automated test target where one exists, and distinguish manual, unexecuted, and mock-IPC cases from passing native IPC tests. Run `npm run test:traceability`; regenerate [`docs/traceability-matrix.md`](../docs/traceability-matrix.md) with `npm run build:traceability` whenever requirements, cases, or tags change. Report existing gaps rather than hiding them.
 - Add sequence-tagged logs at important operation boundaries so execution can be compared with [`docs/arch/`](docs/arch/), for example `[SEQ-MD-01][IMPORT]`.
 - Always use the shared `hasm_logger` functions for application logging. Use the JavaScript logger in `src/hasm_logger`, the Rust logger in `src-tauri/src/hasm_logger`, and the Python logger when working in Python. Do not add ad hoc logging frameworks or raw `console` logging for application events.
 - Never log secrets, credentials, or unnecessary full document/asset contents.
@@ -38,6 +39,7 @@
   - `npm run check:tauri-build`
   - `npm run check:react-render`
   - `npm run check`
+  - `npm run test:traceability` (requirement / test / code linkage)
 - Keep tests deterministic and avoid relying on local absolute paths, timing-sensitive behavior, or network access.
 - Report validation run results and any checks that could not be run.
 - Run `npm run test:all` when practical and inspect `test-results/index.html`; distinguish mocked frontend IPC from native Tauri command coverage.

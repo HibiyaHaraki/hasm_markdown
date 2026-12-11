@@ -4,6 +4,7 @@ use std::io::Read;
 use std::path::Path;
 use zip::ZipArchive;
 
+/// [REQ-MD-01-010] Read workspace metadata without extracting archive assets.
 pub fn read_metadata(archive_path: &Path) -> Result<(String, String), PackageError> {
     let file = File::open(archive_path)?;
     let mut archive = ZipArchive::new(file)?;
@@ -19,6 +20,7 @@ pub fn contains_entry(archive_path: &Path, relative_path: &str) -> Result<bool, 
     Ok(found)
 }
 
+/// [REQ-MD-01-002] Enumerate archive assets for verification.
 pub fn list_asset_entries(archive_path: &Path) -> Result<Vec<String>, PackageError> {
     let file = File::open(archive_path)?;
     let mut archive = ZipArchive::new(file)?;
@@ -33,6 +35,7 @@ pub fn list_asset_entries(archive_path: &Path) -> Result<Vec<String>, PackageErr
     Ok(entries)
 }
 
+/// [REQ-MD-03-016] Read archive asset bytes for runtime display.
 pub fn read_entry_bytes(archive_path: &Path, name: &str) -> Result<Vec<u8>, PackageError> {
     let file = File::open(archive_path)?;
     let mut archive = ZipArchive::new(file)?;

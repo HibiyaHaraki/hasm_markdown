@@ -23,12 +23,14 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::Manager;
 
+/// [REQ-MD-01-031][REQ-MD-05-022] Shared active workspace and launch state.
 pub(crate) struct AppState {
     pub(crate) app: Mutex<HASMMarkdown>,
     pub(crate) workspace: Mutex<Option<domain::package::WorkspaceSession>>,
     pub(crate) launch_path: Mutex<Option<String>>,
 }
 
+/// [REQ-MD-01-004] Provide the launch target to the GUI.
 #[tauri::command]
 fn get_launch_target(state: tauri::State<'_, AppState>) -> Result<Option<String>, String> {
     // SEQ-MD-01 / Phase 1: the GUI reads the CLI target and chooses archive or folder mode.
@@ -87,11 +89,13 @@ fn check_hasmmd(
 }
 */
 
+/// [REQ-MD-01-004][REQ-MD-01-005] Launch the interactive application.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     run_with_launch_path(None);
 }
 
+/// [REQ-MD-01-004][REQ-MD-01-005] Launch the GUI with an optional target.
 pub fn run_with_launch_path(launch_path: Option<String>) {
     let show_splash = commands::splash::should_show_splash(launch_path.as_deref());
     tauri::Builder::default()

@@ -100,6 +100,7 @@ function recalculateMissingAssets(markdown, manifest) {
 // Function : HASM_Markdown_Editor
 // Description : Definition of HASM Markdown Editor Component
 // ###################################################
+// [REQ-MD-02-001][REQ-MD-02-003][REQ-MD-02-004][REQ-MD-02-005][REQ-MD-02-010][REQ-MD-02-020][REQ-MD-02-102]
 function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatusChange, onEditorReady, onAutosaveComplete, onInsertAsset, currentPackage, viewMode = "split", editorColorMode = "light" }) {
 
   // Define Refs for component state management

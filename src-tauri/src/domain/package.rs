@@ -11,6 +11,7 @@ use uuid::Uuid;
 use crate::logger::init_logger;
 use log::{debug, error, info, warn};
 
+/// [REQ-MD-01-031][REQ-MD-05-022] Active workspace state and handles.
 #[derive(Debug)]
 pub struct WorkspaceSession {
     pub payload: PackageStatePayload,
@@ -19,16 +20,19 @@ pub struct WorkspaceSession {
 }
 
 impl WorkspaceSession {
+    /// [REQ-MD-05-010][REQ-MD-05-011][REQ-MD-05-100] Release workspace handles.
     pub fn release_handles(&mut self) {
         self.handles.clear();
     }
 
+    /// [REQ-MD-05-021][REQ-MD-05-100] Release handles before unlocking.
     pub fn close(self) -> Result<(), PackageError> {
         drop(self.handles);
         lock::release(&self.lock_path)
     }
 }
 
+/// [REQ-MD-01-010][REQ-MD-01-030] Mount archive metadata and resolve asset paths.
 pub fn open_archive(base_path: &Path, archive_path: &Path) -> Result<WorkspaceSession, PackageError> {
     // SEQ-MD-01 / Mode A: read only main.md and assets.json; keep archive media in place.
     init_logger();
@@ -50,6 +54,7 @@ pub fn open_archive(base_path: &Path, archive_path: &Path) -> Result<WorkspaceSe
     result
 }
 
+/// [REQ-MD-01-011][REQ-MD-01-013][REQ-MD-01-030] Mount folder metadata and resolve asset paths.
 pub fn open_folder(base_path: &Path, folder_path: &Path) -> Result<WorkspaceSession, PackageError> {
     // SEQ-MD-01 / Mode B: mount metadata without copying the external assets directory.
     init_logger();
@@ -68,6 +73,7 @@ pub fn open_folder(base_path: &Path, folder_path: &Path) -> Result<WorkspaceSess
     result
 }
 
+/// [REQ-MD-01-012] Scaffold a new unbound workspace.
 pub fn create_new(base_path: &Path) -> Result<WorkspaceSession, PackageError> {
     // SEQ-MD-01 / Mode C: scaffold only the local metadata and empty assets directory.
     init_logger();
@@ -156,6 +162,7 @@ fn inspect_assets(
     Ok((missing, warnings))
 }
 
+/// [REQ-MD-03-031][REQ-MD-03-032] Recalculate referenced asset diagnostics.
 pub fn recalculate_asset_state(session: &WorkspaceSession) -> Result<(Vec<MissingAssetInfo>, Vec<PackageWarning>), PackageError> {
     let root = session.payload.target_path.as_deref().map(Path::new).unwrap_or_else(|| Path::new(&session.payload.temp_dir_path));
     let archive_path = matches!(session.payload.target_type, crate::models::payload::TargetType::Archive)
@@ -163,6 +170,7 @@ pub fn recalculate_asset_state(session: &WorkspaceSession) -> Result<(Vec<Missin
     inspect_assets(&session.payload.manifest, &session.payload.raw_content, root, archive_path)
 }
 
+/// [REQ-MD-03-020][REQ-MD-03-021] Find asset references and their line numbers.
 pub fn referenced_asset_aliases(markdown: &str) -> Vec<(String, usize)> {
     markdown.lines().enumerate().flat_map(|(index, line)| {
         let mut result = Vec::new();
@@ -178,6 +186,7 @@ pub fn referenced_asset_aliases(markdown: &str) -> Vec<(String, usize)> {
     }).collect()
 }
 
+/// [REQ-MD-03-022][REQ-MD-04-040] Persist the local workspace manifest.
 pub fn persist_manifest(session: &WorkspaceSession) -> Result<(), PackageError> {
     let path = Path::new(&session.payload.temp_dir_path).join("assets.json");
     let temporary_path = path.with_extension("json.tmp");
@@ -190,6 +199,7 @@ pub fn persist_manifest(session: &WorkspaceSession) -> Result<(), PackageError> 
     Ok(())
 }
 
+/// [REQ-MD-02-023] Atomically write the local Markdown buffer.
 pub fn write_markdown(session: &WorkspaceSession, markdown: &str) -> Result<(), PackageError> {
     let path = Path::new(&session.payload.temp_dir_path).join("main.md");
     let temporary_path = path.with_extension("md.tmp");
@@ -201,6 +211,7 @@ pub fn write_markdown(session: &WorkspaceSession, markdown: &str) -> Result<(), 
     Ok(())
 }
 
+/// [REQ-MD-05-020][REQ-MD-05-030] Clean local workspace files while retaining the lock.
 pub fn cleanup_local_workspace(session: &WorkspaceSession) -> Result<(), PackageError> {
     let root = Path::new(&session.payload.temp_dir_path);
     for entry in fs::read_dir(root)? {

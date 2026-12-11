@@ -14,6 +14,7 @@ struct AssetProgress {
     percentage: f32,
 }
 
+/// [REQ-MD-03-016] Image bytes and MIME type for runtime display.
 #[derive(serde::Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetDataPayload {
@@ -21,6 +22,7 @@ pub struct AssetDataPayload {
     pub mime_type: String,
 }
 
+/// [REQ-MD-03-016] Read image bytes for runtime display.
 #[tauri::command]
 pub fn read_asset_data(
     state: tauri::State<'_, AppState>,
@@ -49,6 +51,7 @@ pub fn read_asset_data(
     Ok(AssetDataPayload { bytes, mime_type: asset.mime_type.clone() })
 }
 
+/// [REQ-MD-03-013][REQ-MD-03-014][REQ-MD-03-023] Register an external asset.
 #[tauri::command]
 pub fn register_and_bind_single_asset_path(
     state: tauri::State<'_, AppState>,
@@ -88,6 +91,7 @@ pub fn register_and_bind_single_asset_path(
     Ok(session.payload.clone())
 }
 
+/// [REQ-MD-03-022][REQ-MD-03-023][REQ-MD-03-031] Soft-delete an asset and update diagnostics.
 #[tauri::command]
 pub fn soft_delete_asset_mapping(
     state: tauri::State<'_, AppState>,

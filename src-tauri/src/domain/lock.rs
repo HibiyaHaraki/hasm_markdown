@@ -7,6 +7,7 @@ use std::process::Command;
 use crate::logger::init_logger;
 use log::{debug, error, info, warn};
 
+/// [REQ-MD-01-020] Validate the existing PID and acquire the process lock.
 pub fn acquire(lock_path: &Path) -> Result<(), PackageError> {
     // SEQ-MD-01 / Phase 3: validate the previous PID before writing Locked atomically.
     init_logger();
@@ -26,6 +27,7 @@ pub fn acquire(lock_path: &Path) -> Result<(), PackageError> {
     write_atomic(lock_path, &payload)
 }
 
+/// [REQ-MD-05-020][REQ-MD-05-021] Retain and transition the process lock to Unlocked.
 pub fn release(lock_path: &Path) -> Result<(), PackageError> {
     // Close handles first; only then transition the retained .lock file to Unlocked.
     info!("[SEQ-MD-01][LOCK] release path={}", lock_path.display());

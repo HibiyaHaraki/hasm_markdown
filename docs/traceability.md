@@ -7,6 +7,31 @@ functions, classes and components, Rust public functions, structs and enums, and
 Tauri commands carry requirement tags in the comment block directly above the
 declaration (Rust attributes may intervene). Nested Git submodules are excluded.
 
+Use a contiguous comment block with no blank line before the declaration. For
+a named declaration exported later with `export default Name`, put the tag
+above the declaration, not the export statement. Private helpers are covered
+by their exported parent.
+
+```jsx
+// [REQ-MD-03-001] Display the active workspace's asset window.
+function AssetWindow() { /* ... */ }
+export default AssetWindow;
+```
+
+```rust
+/// [REQ-MD-02-023] Persist the local Markdown buffer.
+#[tauri::command]
+pub fn save_local_markdown_buffer() { /* ... */ }
+```
+
+As in HASM, associate only requirements that the item implements or supports.
+A tag records an association, not proof that the complete requirement is
+satisfied. Do not attach an unrelated tag to make the gate pass. In particular,
+the legacy full-archive extraction and non-atomic save paths do not by
+themselves establish the selective-import or atomic-save requirements; their
+unmapped items remain visible until an applicable requirement is established
+or the implementation is reconciled.
+
 Run `npm run test:traceability` to check the links and
 `npm run build:traceability` to regenerate
 [traceability-matrix.md](./traceability-matrix.md). The commands fail for

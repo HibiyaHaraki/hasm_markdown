@@ -1,5 +1,6 @@
 use std::fmt::{Display, Formatter};
 
+/// [REQ-MD-01-020][REQ-MD-03-013] Workspace and asset validation errors.
 #[derive(Debug)]
 pub enum PackageError {
     Io(String),
