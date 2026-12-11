@@ -18,7 +18,7 @@ mod services;
 // Crates
 use crate::logger::init_logger;
 use hasm_markdown::HASMMarkdown;
-use log::{debug, error, info, trace, warn};
+use log::info;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::Manager;
