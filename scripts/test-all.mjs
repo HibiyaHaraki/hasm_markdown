@@ -11,7 +11,7 @@ const commands = [
     ({ name: `node scripts/check-seq-md-${id}.mjs`, command: process.execPath, args: [`scripts/check-seq-md-${id}.mjs`] })),
   { name: "node scripts/check-normal-workflow.mjs", command: process.execPath, args: ["scripts/check-normal-workflow.mjs"] },
   { name: "cargo test --no-fail-fast", command: "cargo", args: ["test", "--no-fail-fast"], cwd: path.join(root, "src-tauri") },
-  { name: "node --test tests/traceability.test.mjs", command: process.execPath, args: ["--test", "tests/traceability.test.mjs"] },
+  { name: "node --test tests/traceability.test.mjs tests/test-report-browser.test.mjs", command: process.execPath, args: ["--test", "tests/traceability.test.mjs", "tests/test-report-browser.test.mjs"] },
   { name: "node scripts/check-traceability.mjs", command: process.execPath, args: ["scripts/check-traceability.mjs"] },
 ];
 const results = [];
@@ -23,7 +23,7 @@ for (const [index, command] of commands.entries()) {
   const text = `${result.stdout ?? ""}\n${result.stderr ?? ""}${result.error ? `\n${result.error.stack}` : ""}`;
   const log = `${String(index + 1).padStart(2, "0")}-runner.log`;
   fs.writeFileSync(path.join(output, log), text);
-  const cases = parseResults(text);
+  const cases = parseResults(text).map((item) => ({ ...item, source: command.name }));
   results.push(...cases);
   const ok = result.status === 0 && !cases.some((item) => item.status === "FAIL");
   const detail = result.error?.message ?? `exit ${result.status ?? "unknown"}`;

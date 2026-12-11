@@ -26,12 +26,20 @@ Run `npm run test:all` to execute each sequence evaluator, the route guard
 evaluator, the normal workflow, Rust tests, tooling tests and the traceability
 gate. The command attempts all stages, writes runner logs and machine-readable
 data under ignored `test-results/`, and creates `test-results/index.html`.
+The self-contained dashboard follows HASM's three-column requirement, tagged
+code, and documented-test view. Connections represent associations through a
+shared requirement, not direct code-to-test dependencies. Green indicates
+passed, red indicates failed, and dashed ochre indicates skipped or unmapped.
+Search filters requirement groups and executed tests; result buttons filter
+individual cases, while the requirement badge keeps its overall status.
+Connections are redrawn after filtering and resizing, including narrow windows.
+The dashboard lists failure details, runner logs and traceability diagnostics.
 The report associates evaluation results only by exact case ID; cases without
 an exact result, including manual and native-only scenarios, are **UNMAPPED**.
-Unmapped is not a pass. A failure takes precedence over an unmapped or passing
-result. Logs contain failure details and the command exits nonzero if any stage
-fails or cannot start. A passing mocked browser IPC test is not evidence that
-the actual Tauri command is registered or works.
+Unmapped is not a pass. Failure takes precedence over unmapped, then skipped,
+then passing results. The command exits nonzero if any stage fails or cannot
+start. A passing mocked browser IPC test is not evidence that the actual Tauri
+command is registered or works.
 
 Browser evaluation requires installed Node dependencies, Playwright Chromium
 and available local ports; Rust execution requires the Rust and Tauri toolchain.

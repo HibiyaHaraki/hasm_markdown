@@ -26,7 +26,7 @@
     "check:playwright-native": "playwright test",
     "test:traceability": "node scripts/check-traceability.mjs",
     "build:traceability": "node scripts/check-traceability.mjs --write",
-    "test:traceability-tooling": "node --test tests/traceability.test.mjs",
+    "test:traceability-tooling": "node --test tests/traceability.test.mjs tests/test-report-browser.test.mjs",
     "test:all": "node scripts/test-all.mjs",
     "check": "npm run check:tauri-build && npm run check:react-render"
   },

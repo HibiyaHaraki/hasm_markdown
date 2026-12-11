@@ -25,13 +25,15 @@ test("TC-TRACE-003 require adjacent tags, skip test-only Rust modules", () => {
 });
 
 test("TC-TRACE-004 execution mapping requires exact case ID and failure takes precedence", () => {
-  const results = parseResults("\u001b[32mPASS\u001b[0m TC-MD-02-E2E-001 Name\nFAIL TC-MD-02-E2E-001 Failure\nPASS TC-MD-02-E2E-001-EXTRA Different");
+  const results = parseResults("\u001b[32mPASS\u001b[0m TC-MD-02-E2E-001 Name\nFAIL TC-MD-02-E2E-001 Failure\nError: broken\nPASS TC-MD-02-E2E-001-EXTRA Different\nSKIP TC-MD-02-E2E-003 Optional");
   assert.equal(caseStatus({ id: "TC-MD-02-E2E-001" }, results), "FAIL");
   assert.equal(caseStatus({ id: "TC-MD-02-E2E-002" }, results), "UNMAPPED");
+  assert.equal(caseStatus({ id: "TC-MD-02-E2E-003" }, results), "SKIP");
+  assert.equal(results[1].detail, "Error: broken");
 });
 
 test("TC-TRACE-005 report escapes untrusted test output", () => {
-  const html = renderReport({ requirements: [], failures: [], warnings: [] }, [{ status: "FAIL", id: "TC-MD-01-001", name: "<script>" }], []);
-  assert.match(html, /&lt;script&gt;/);
-  assert.doesNotMatch(html, /<script>/);
+  const html = renderReport({ requirements: [], failures: [], warnings: [] }, [{ status: "FAIL", id: "TC-MD-01-001", name: "<script>alert(1)</script>" }], []);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
 });
