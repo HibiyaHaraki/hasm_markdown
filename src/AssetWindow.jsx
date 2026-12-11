@@ -11,7 +11,7 @@ function sanitizeAlias(filename) {
   return String(filename ?? "asset").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]/g, "_") || "asset";
 }
 
-// [REQ-MD-03-001][REQ-MD-03-002][REQ-MD-03-011][REQ-MD-03-012][REQ-MD-03-013][REQ-MD-03-020][REQ-MD-03-021]
+// [REQ-MD-03-001][REQ-MD-03-002][REQ-MD-03-011][REQ-MD-03-012][REQ-MD-03-013][REQ-MD-03-015][REQ-MD-03-020][REQ-MD-03-021][REQ-MD-03-040]
 function AssetWindow({ currentPackage, markdown, onPackageChange, onInsertAsset, onClose }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [alias, setAlias] = useState("");
@@ -58,7 +58,6 @@ function AssetWindow({ currentPackage, markdown, onPackageChange, onInsertAsset,
       const selected = await open({
         multiple: false,
         directory: false,
-        filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg"] }],
       });
       if (selected && !Array.isArray(selected)) selectFile(selected);
     } catch (error) {
@@ -82,7 +81,7 @@ function AssetWindow({ currentPackage, markdown, onPackageChange, onInsertAsset,
         customAlias: normalizedAlias,
       });
       onPackageChange?.(payload);
-      onInsertAsset?.(normalizedAlias);
+      onInsertAsset?.(normalizedAlias, payload.manifest.assets[normalizedAlias]);
       setSelectedFile(null);
       setAlias("");
       setStatus(`Registered ${normalizedAlias}`);
@@ -143,7 +142,7 @@ function AssetWindow({ currentPackage, markdown, onPackageChange, onInsertAsset,
             <span>Missing: {missingAssets.length}</span>
             <span>Warnings: {warnings.length}</span>
           </Alert>
-          <Button variant="primary" className="AssetWindow_AddButton" onClick={handlePicker}>Select image</Button>
+          <Button variant="primary" className="AssetWindow_AddButton" onClick={handlePicker}>Select file</Button>
       {selectedFile && (
         <Form className="AssetWindow_AliasForm" onSubmit={registerAsset}>
           <Form.Group controlId="asset-alias">

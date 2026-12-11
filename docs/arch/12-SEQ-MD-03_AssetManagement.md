@@ -4,6 +4,25 @@
 
 This sequence defines the complete user-driven asset management lifecycle operating between the Main Editor, the dedicated Asset Window (Sidebar/Modal), and the Rust backend storage engine. It strictly enforces a **Single Asset per Upload Operation Constraint** and a **Soft Delete Strategy (`isDeleted: true` flag)** to avoid UUID/alias collisions and prevent storage corruption. It is partitioned into 5 modular sub-sequences:
 
+The picker accepts any file. The editor inserts image Markdown for recognized
+images and a link for other files; both `![label](asset:alias)` and
+`[label](asset:alias)` resolve through the same preview. `read_asset_data`
+reads newly bound paths directly, including in an archive workspace, and reads
+saved archive entries from the archive. Preview bytes are held in temporary
+object URLs and released on state changes. Images render in the webview;
+PDF uses a sandboxed viewer and MP3, WAV, OGG, M4A, MP4 and WebM use native
+media controls, subject to webview codec and viewer support.
+UTF-8 text and code render escaped, while HTML uses a sandboxed iframe with
+scripts and network resources disabled. Unsupported or non-UTF-8 files have
+a download link; unreadable and missing files have warnings. MIME type is
+based on the extension, not content inspection. Supported text extensions are
+`txt`, `log`, `html`, `htm`, `css`, `csv`, `md`, `markdown`, `js`, `mjs`,
+`cjs`, `jsx`, `ts`, `tsx`, `json`, `jsonl`, `xml`, `yaml`, `yml`, `toml`,
+`ini`, `cfg`, `conf`, `rs`, `py`, `c`, `h`, `cpp`, `hpp`, `java`, `go`,
+`sh`, and `sql`; all other unrecognized types are downloadable attachments.
+All previews and downloads currently load asset bytes into memory, so practical
+file size depends on the available memory and webview limits.
+
 1. **`SEQ-MD-03-A` (Open Asset Window):** Invoked via Toolbar button to inspect registered assets, physical missing file warnings, deleted asset flags, and unregistered orphan files.
 2. **`SEQ-MD-03-C` (Add Single Asset via File Picker + Custom Alias Naming):** Invoking the themed OS native file picker control (single selection), prompting the Alias Naming Modal, registering the absolute path into the active manifest, and updating runtime mappings. Drag-and-drop is intentionally unavailable.
 4. **`SEQ-MD-03-D` (Soft Delete Asset with Real-time `main.md` Reference Inspection & Delete Flag):** Scanning active `main.md` text prior to deletion, displaying line warnings if referenced, and marking the asset entry as `isDeleted: true` in `assets.json` without removing metadata or UUIDs.
@@ -67,14 +86,14 @@ sequenceDiagram
     participant Rust as Backend (Tauri / Rust Core)
     participant AppLocal as App Local Storage (<AppLocalDataDir>/<UUID>/)
 
-    User->>AssetWin: Click "Select image" Button
+    User->>AssetWin: Click "Select file" Button
     activate AssetWin
     AssetWin->>Rust: invoke("open_single_image_picker")
     deactivate AssetWin
     activate Rust
     
     Rust->>User: Open OS Native File Picker Dialog (Single File Selection Mode)
-    User->>Rust: Select Image File (e.g. /path/to/my_chart.png)
+    User->>Rust: Select File (e.g. /path/to/my_chart.svg or notes.log)
     
     alt User Canceled Selection
         Rust-->>React: Return Ok(None)

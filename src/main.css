@@ -1973,6 +1973,36 @@ html body .HASM_Markdown_Editor_ViewerCol_Viewer * {
     font-weight: 600;
 }
 
+.asset-attachment {
+    display: inline-block;
+    max-width: 100%;
+}
+
+.asset-attachment pre {
+    max-width: 100%;
+    max-height: 24rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.asset-attachment iframe {
+    display: block;
+    width: min(100%, 48rem);
+    height: 20rem;
+    border: 1px solid var(--theme-border);
+}
+
+.asset-attachment video,
+.asset-attachment audio {
+    display: block;
+    max-width: 100%;
+}
+
+.asset-attachment > a {
+    display: block;
+}
+
 .HASM_Markdown_Editor_EditorCol_Editor_Form,
 .HASM_Markdown_Editor_EditorCol_Editor_Form:focus {
     background-color: var(--textbackground-color);

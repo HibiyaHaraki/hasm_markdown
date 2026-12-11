@@ -150,7 +150,9 @@ fn inspect_assets(
     let mut missing = Vec::new();
     let references = referenced_asset_aliases(markdown);
     for (alias, asset) in &manifest.assets {
-        let exists = if let Some(entries) = &archive_entries { entries.contains(&asset.relative_path) } else { root.join(&asset.relative_path).is_file() };
+        let exists = if !asset.resolved_path.is_empty() && !asset.resolved_path.starts_with("asset-stream://") {
+            Path::new(&asset.resolved_path).is_file()
+        } else if let Some(entries) = &archive_entries { entries.contains(&asset.relative_path) } else { root.join(&asset.relative_path).is_file() };
         if references.iter().any(|(reference, _)| reference == alias) && (!exists || asset.is_deleted) {
             missing.push(MissingAssetInfo { alias: alias.clone(), expected_relative_path: asset.relative_path.clone(), referenced_lines: references.iter().filter_map(|(reference, line)| (reference == alias).then_some(*line)).collect() });
         }
