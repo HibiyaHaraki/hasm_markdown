@@ -40,6 +40,11 @@ negative cases, and fewer than two distinct case IDs. A requirement without a
 code tag produces a warning. A combined positive/negative case counts for both
 types, but does not replace the two-distinct-cases rule.
 
+The matrix links requirement and case IDs to named anchors on their respective
+documentation rows. Preserve these anchors when editing the definitions or
+cases; IDs must be unique within each document. The same test may be documented
+in different evaluation files when it verifies multiple requirements.
+
 The checker is a line-oriented audit, not a language parser: it covers declared
 JavaScript exports and default exports of named declarations, and Rust `pub`
 functions, structs, enums and Tauri command functions. It does not prove that a
@@ -51,6 +56,7 @@ Run `npm run test:all` to execute each sequence evaluator, the route guard
 evaluator, the normal workflow, Rust tests, tooling tests and the traceability
 gate. The command attempts all stages, writes runner logs and machine-readable
 data under ignored `test-results/`, and creates `test-results/index.html`.
+Each stage has a ten-minute timeout to accommodate a cold Rust build.
 The self-contained dashboard follows HASM's three-column requirement, tagged
 code, and documented-test view. Connections represent associations through a
 shared requirement, not direct code-to-test dependencies. Green indicates

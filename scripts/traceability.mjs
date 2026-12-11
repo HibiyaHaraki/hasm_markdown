@@ -147,7 +147,7 @@ export function matrix(trace) {
     "| --- | --- | --- | --- |",
   ];
   for (const req of trace.requirements) {
-    const link = (entry, label) => `[${label}](./${entry.file.replace(/^docs\//, "")}) (line ${entry.line})`;
+    const link = (entry, label) => `[${label}](./${entry.file.replace(/^docs\//, "")}#${label.toLowerCase()}) (line ${entry.line})`;
     const code = trace.codeItems.filter((item) => item.reqs.includes(req.id))
       .map((item) => `\`${item.name}\` (${item.file}:${item.line})`).join(", ") || "—";
     const cases = trace.testCases.filter((item) => item.reqs.includes(req.id));

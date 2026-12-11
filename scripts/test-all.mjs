@@ -18,7 +18,7 @@ const results = [];
 const executed = [];
 for (const [index, command] of commands.entries()) {
   const result = spawnSync(command.command, command.args, {
-    cwd: command.cwd ?? root, encoding: "utf8", timeout: 240000, maxBuffer: 32 * 1024 * 1024,
+    cwd: command.cwd ?? root, encoding: "utf8", timeout: 600000, maxBuffer: 32 * 1024 * 1024,
   });
   const text = `${result.stdout ?? ""}\n${result.stderr ?? ""}${result.error ? `\n${result.error.stack}` : ""}`;
   const log = `${String(index + 1).padStart(2, "0")}-runner.log`;

@@ -97,7 +97,7 @@ try {
     assert((await page.locator(".EditorAssetShelf_Count").textContent()).includes("1 asset"), "saved asset was not rebound into the editor shelf");
     assert((await page.locator(".EditorAssetShelf_Item strong").textContent()) === "active", "saved asset alias was not preserved");
   });
-  await record("TC-MD-04-E2E-002", "Save As Cancellation", async () => {
+  await record("TC-MD-04-REACT-003", "Save As Cancellation", async () => {
     await openFileMenu(page);
     await page.getByRole("button", { name: "Save as", exact: true }).click();
     assert((await page.evaluate(() => window.__md04Calls.filter(({ command }) => command === "execute_package_save_or_export").length)) === 1, "dialog cancellation started a save");
