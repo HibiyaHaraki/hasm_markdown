@@ -168,6 +168,35 @@ async function browserChecks() {
       assert(await page.getByRole("tooltip").textContent() === "C:/images/arch_v1.png", "editor asset preview path tooltip did not show the resolved path only");
     });
 
+    await page.reload({ waitUntil: "networkidle" });
+    const editor = page.getByRole("textbox", { name: "Markdown editor" });
+    await editor.fill("# Assets\n![missing](asset:unknown)\n![deleted](asset:deleted)\n![active](asset:active)");
+    await page.getByRole("button", { name: "Open workspace menu" }).click();
+    const appearance = page.getByRole("button", { name: /appearance/i });
+    if (await appearance.getAttribute("aria-expanded") !== "true") await appearance.click();
+    await page.getByRole("button", { name: "Open asset library" }).click();
+    await page.getByRole("button", { name: "Close assets" }).click();
+
+    await record("TC-MD-03-REACT-007", "Missing and Deleted References Synchronize", async () => {
+      const gutter = page.locator(".HASM_Markdown_Editor_EditorCol_Editor_LineNum");
+      await gutter.locator(".editor-error-line").waitFor();
+      assert(await gutter.locator(".editor-error-line").allTextContents().then((lines) => lines.join(",") === "2"), "unregistered asset did not receive the strong line marker");
+      assert(await gutter.locator(".editor-warning-line").allTextContents().then((lines) => lines.join(",") === "3"), "soft-deleted asset did not retain the warning-only marker");
+      assert(await page.locator(".missing-asset-warning").count() === 2, "preview did not show both missing references");
+    });
+
+    await record("TC-MD-03-REACT-008", "Valid Reference Clears Missing Warnings", async () => {
+      await editor.fill("# Assets\n![active](asset:active)");
+      await page.getByRole("button", { name: "Open workspace menu" }).click();
+      const toggle = page.getByRole("button", { name: /appearance/i });
+      if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+      await page.getByRole("button", { name: "Open asset library" }).click();
+      await page.getByRole("button", { name: "Close assets" }).click();
+      await page.locator(".AssetWindow").waitFor({ state: "hidden" });
+      assert(await page.locator(".editor-error-line, .editor-warning-line").count() === 0, "valid reference kept a stale gutter marker");
+      assert(await page.locator(".missing-asset-warning").count() === 0, "valid reference kept a stale preview warning");
+    });
+
     await browser.close();
   } finally {
     await stopProcess(vite);

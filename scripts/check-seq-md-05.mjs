@@ -111,6 +111,7 @@ const rustText = `${rust.stdout}\n${rust.stderr}`;
 await record("TC-MD-05-RUST-001", "Lock Payload Transition", () => assert(rust.status === 0 && rustText.includes("release_writes_unlocked_payload_and_retains_lock_file"), rustText));
 await record("TC-MD-05-RUST-002", "Temporary Sandbox Cleanup", () => assert(rust.status === 0 && rustText.includes("cleanup_local_workspace_removes_buffers_but_keeps_lock"), rustText));
 await record("TC-MD-05-RUST-003", "Close and Re-Mount Contract", () => assert(rust.status === 0 && rustText.includes("acquire_writes_locked_payload"), rustText));
+await record("TC-MD-05-RUST-005", "Failed Lock Release Retains File", () => assert(rust.status === 0 && rustText.includes("failed_release_preserves_existing_lock_file"), rustText));
 
 console.log(`REPORT_STORAGE ${JSON.stringify({
   appLocal: '.lock\n{"pid":0,"status":"Unlocked"}\n\nmain.md/assets.json/assets/ removed during cleanup',

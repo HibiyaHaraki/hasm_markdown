@@ -101,4 +101,17 @@ mod tests {
         assert!(path.is_file());
         let _ = std::fs::remove_file(path);
     }
+
+    #[test]
+    fn failed_release_preserves_existing_lock_file() {
+        let base = std::env::temp_dir().join(format!("hasm-lock-failure-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&base).unwrap();
+        let path = base.join(".lock");
+        acquire(&path).unwrap();
+        let original = std::fs::read(&path).unwrap();
+        std::fs::create_dir(path.with_extension("lock.tmp")).unwrap();
+        assert!(super::release(&path).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), original);
+        std::fs::remove_dir_all(base).unwrap();
+    }
 }

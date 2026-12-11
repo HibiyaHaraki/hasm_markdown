@@ -213,12 +213,38 @@ pub fn cleanup_local_workspace(session: &WorkspaceSession) -> Result<(), Package
 
 #[cfg(test)]
 mod tests {
-    use super::{open_archive, write_markdown, WorkspaceSession};
+    use super::{create_new, open_archive, write_markdown, WorkspaceSession};
     use crate::models::payload::{AssetManifest, PackageStatePayload, TargetType};
     use std::fs::File;
     use std::io::Write;
     use zip::write::SimpleFileOptions;
     use zip::ZipWriter;
+
+    #[test]
+    fn new_workspace_scaffolds_empty_local_assets() {
+        let base = std::env::temp_dir().join(format!("hasm-new-workspace-{}", uuid::Uuid::new_v4()));
+        let session = create_new(&base).expect("workspace scaffold should succeed");
+        let workspace = std::path::PathBuf::from(&session.payload.temp_dir_path);
+        assert!(session.payload.is_loaded);
+        assert!(matches!(session.payload.target_type, TargetType::Unbound));
+        assert!(session.payload.target_path.is_none());
+        assert_eq!(std::fs::read_to_string(workspace.join("main.md")).unwrap(), session.payload.raw_content);
+        let manifest: AssetManifest = serde_json::from_slice(&std::fs::read(workspace.join("assets.json")).unwrap()).unwrap();
+        assert!(manifest.assets.is_empty());
+        assert_eq!(std::fs::read_dir(workspace.join("assets")).unwrap().count(), 0);
+        session.close().unwrap();
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn new_workspace_rejects_file_as_base_without_modifying_it() {
+        let base = std::env::temp_dir().join(format!("hasm-new-workspace-file-{}", uuid::Uuid::new_v4()));
+        std::fs::write(&base, "preserve").unwrap();
+        assert!(create_new(&base).is_err());
+        assert_eq!(std::fs::read_to_string(&base).unwrap(), "preserve");
+        std::fs::remove_file(base).unwrap();
+    }
+
     #[test]
     fn open_archive_reports_not_found_without_creating_temp_workspace() {
         let base = std::env::temp_dir().join(format!("hasm-seq-md-01-{}", std::process::id()));
