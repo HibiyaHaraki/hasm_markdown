@@ -7,6 +7,7 @@ function assetIsMissing(alias, manifest, missingAssets) {
   return !metadata || metadata.isDeleted === true || missingAssets.some((asset) => asset.alias === alias);
 }
 
+// [REQ-MD-02-004][REQ-MD-02-005] Locate references needing editor warnings.
 export function findMissingAssetLines(markdown, manifest, missingAssets) {
   const lines = new Set();
   const lineStarts = [0];
@@ -22,6 +23,7 @@ export function findMissingAssetLines(markdown, manifest, missingAssets) {
   return lines;
 }
 
+// [REQ-MD-02-002][REQ-MD-02-003] Resolve asset images and flag missing references.
 export function assetResolverPlugin(md, { manifest = { assets: {} }, missingAssets = [], assetSources = {}, uuid = "", targetType = "Unbound" } = {}) {
   const defaultImage = md.renderer.rules.image ?? ((tokens, index, options, env, self) => self.renderToken(tokens, index, options));
 
@@ -53,6 +55,7 @@ export function assetResolverPlugin(md, { manifest = { assets: {} }, missingAsse
   };
 }
 
+// [REQ-MD-02-001] Configure Markdown rendering with the workspace asset resolver.
 export function createAssetMarkdownIt(options) {
   const md = new MarkdownIt({ html: false, linkify: true });
   assetResolverPlugin(md, options);

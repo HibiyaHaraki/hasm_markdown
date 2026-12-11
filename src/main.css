@@ -1556,6 +1556,12 @@ html body .HASM_Markdown_Editor_ViewerCol_Viewer * {
     padding: clamp(28px, 6vw, 56px);
 }
 
+@media (max-width: 560px) {
+    .BootScreen_Panel {
+        padding: 28px 22px;
+    }
+}
+
 .BootScreen_Kicker {
     color: var(--theme-accent-readable);
 }

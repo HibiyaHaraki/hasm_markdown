@@ -380,3 +380,9 @@ export interface PackageStatePayload {
 
 2. **Relative Storage on Disk vs Absolute Resolution in Memory:**
 `assets.json` stored on disk inside `.hasmmd` or workspace folders **always** uses workspace-relative paths (`assets/<uuid_filename>`) for maximum portability across operating systems. Rust dynamically resolves `relativePath` into environment-specific `resolvedPath` URIs upon startup.
+
+## HASM panel alignment
+
+The selection, loading, and error states use the shared `BootScreen_Panel`.
+Its small-screen padding at widths up to 560px matches HASM's paper panel:
+28px vertically and 22px horizontally.

@@ -110,6 +110,7 @@ async function browserChecks() {
     await page.getByRole("button", { name: "Open asset library" }).click();
 
     await record("TC-MD-03-REACT-001", "Active Asset Filtering", async () => {
+      await page.locator(".AssetWindow_List li").filter({ hasText: "active" }).waitFor();
       assert(await page.locator(".AssetWindow_List li").count() === 1, "deleted asset was displayed as active");
     });
     await record("TC-MD-03-REACT-006", "Asset Manifest Metadata Disclosure", async () => {

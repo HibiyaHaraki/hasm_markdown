@@ -41,6 +41,7 @@ Preconditions describe the document and application state required for each asse
 | **`TC-MD-02-REACT-003`** | `REQ-MD-02-003` | Positive (Soft-Deleted Asset) | Manifest contains `deleted` with `isDeleted: true`. | `MarkdownEditor.tsx` | 1. Render `![alt](asset:deleted)` where asset has `isDeleted: true`. | 1. Output HTML contains `<span class="missing-asset-warning">![alt](asset:deleted) - Missing File</span>`. |
 | **`TC-MD-02-REACT-004`** | `REQ-MD-02-011` | Positive (Dirty Computation) | Store has matching `rawContent` and `lastSavedContent`. | `usePackageStore` | 1. Modify `rawContent`. 2. Revert `rawContent` to match `lastSavedContent`. | 1. `isDirty` becomes `true` on edit. 2. `isDirty` reverts to `false` when text matches saved state. |
 | **`TC-MD-02-REACT-005`** | `REQ-MD-02-021` | Positive (Skip Autosave) | Autosave loop has a clean mounted workspace. | `AutosaveLoop.tsx` | 1. Trigger 3s timer with `isDirty = false`. | 1. IPC `save_local_markdown_buffer` command is NOT invoked. |
+| **`TC-MD-02-REACT-006`** | `REQ-MD-02-003` | Negative (Untrusted Image Text) | A Markdown image references an unregistered alias and has HTML-sensitive alt text. | `scripts/check-seq-md-02.mjs` | Render the missing image and inspect the warning HTML. | The missing tag is escaped and cannot inject an HTML element. |
 
 ---
 
@@ -50,6 +51,6 @@ The browser smoke check (`npm run check:react-render`) covers the editor and pre
 
 | Test ID | Trace Requirement ID | Test Type | Precondition | Rust Module / Function | Test Steps | Expected Result |
 | --- | --- | --- | --- | --- | --- | --- |
-| **`TC-MD-01-RUST-001`** | `REQ-MD-02-023` | Positive (Fast Local Write) | App Local workspace directory exists and is writable. | `commands::save_local_markdown_buffer` | 1. Invoke `save_local_markdown_buffer` with UTF-8 text payload. | 1. Atomic write executed to `<AppLocalDataDir>/<UUID>/main.md`. 2. Operation completes within 5ms without touching ZIP archives. |
+| **`TC-MD-02-RUST-001`** | `REQ-MD-02-023` | Positive (Fast Local Write) | App Local workspace directory exists and is writable. | `commands::save_local_markdown_buffer` | 1. Invoke `save_local_markdown_buffer` with UTF-8 text payload. | 1. Atomic write executed to `<AppLocalDataDir>/<UUID>/main.md`. 2. Operation completes within 5ms without touching ZIP archives. |
 | **`TC-MD-02-RUST-002`** | `REQ-MD-02-023` | Positive (Atomic Local Rename) | App Local workspace directory contains `main.md`. | `HasmMarkdownPackage::save_local` | 1. Invoke local autosave action. 2. Trace file system operations. | 1. Writes buffer to `<UUID>/main.md.tmp`. 2. Executes atomic rename over `<UUID>/main.md`. |
 | **`TC-MD-02-RUST-003`** | `REQ-MD-02-025` | Negative (Disk Full / Error) | App Local workspace contains an existing `main.md`. | `commands::save_local_markdown_buffer` | 1. Simulate I/O error during local file write. | 1. Returns `Err(PackageError::IoError)`. 2. Existing `main.md` in `App Local` remains uncorrupted. |

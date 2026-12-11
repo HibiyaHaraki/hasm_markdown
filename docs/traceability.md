@@ -1,0 +1,38 @@
+# Requirement / test / code traceability
+
+HASM Markdown follows the host HASM traceability model: requirement definitions
+in `docs/req/` use `REQ-MD-nn-nnn`, evaluation table rows in `docs/eval/` name
+their requirement IDs and positive or negative type, and exported JavaScript
+functions, classes and components, Rust public functions, structs and enums, and
+Tauri commands carry requirement tags in the comment block directly above the
+declaration (Rust attributes may intervene). Nested Git submodules are excluded.
+
+Run `npm run test:traceability` to check the links and
+`npm run build:traceability` to regenerate
+[traceability-matrix.md](./traceability-matrix.md). The commands fail for
+untagged scanned items, unknown requirement references, missing positive or
+negative cases, and fewer than two distinct case IDs. A requirement without a
+code tag produces a warning. A combined positive/negative case counts for both
+types, but does not replace the two-distinct-cases rule.
+
+The checker is a line-oriented audit, not a language parser: it covers declared
+JavaScript exports and default exports of named declarations, and Rust `pub`
+functions, structs, enums and Tauri command functions. It does not prove that a
+tag is semantically correct or that a documented case is executable. Review
+links and coverage when changing code. Existing gaps are intentionally reported
+as failures; do not add speculative tags or scenarios merely to silence them.
+
+Run `npm run test:all` to execute each sequence evaluator, the route guard
+evaluator, the normal workflow, Rust tests, tooling tests and the traceability
+gate. The command attempts all stages, writes runner logs and machine-readable
+data under ignored `test-results/`, and creates `test-results/index.html`.
+The report associates evaluation results only by exact case ID; cases without
+an exact result, including manual and native-only scenarios, are **UNMAPPED**.
+Unmapped is not a pass. A failure takes precedence over an unmapped or passing
+result. Logs contain failure details and the command exits nonzero if any stage
+fails or cannot start. A passing mocked browser IPC test is not evidence that
+the actual Tauri command is registered or works.
+
+Browser evaluation requires installed Node dependencies, Playwright Chromium
+and available local ports; Rust execution requires the Rust and Tauri toolchain.
+The test runner does not install these prerequisites.
