@@ -8,15 +8,23 @@
 // Crates
 // Logger module is provided by hasm_logger via path mapping in lib.rs.
 use crate::logger::init_logger;
-use log::{debug, error, info, trace, warn};
+#[cfg(test)]
+use log::trace;
+use log::{debug, error};
 use serde::{Deserialize, Serialize};
-use std::fs::{self, File};
-use std::io::{ BufWriter, Read, Write };
-use std::path::{ PathBuf };
+#[cfg(test)]
+use std::fs;
+use std::fs::File;
+#[cfg(test)]
+use std::io::Read;
+use std::io::Write;
+use std::path::PathBuf;
 use uuid::Uuid;
 use walkdir::WalkDir;
 use zip::write::SimpleFileOptions;
-use zip::{ ZipWriter, ZipArchive };
+#[cfg(test)]
+use zip::ZipArchive;
+use zip::ZipWriter;
 
 // Constants
 pub static MDNAME: &str = "main.md";
@@ -126,7 +134,8 @@ impl HASMMarkdown {
     ///
     /// # Outputs
     /// * A `HASMMarkdown` struct representing the opened package. If any error occurs during opening or extraction, a default-initialized `HASMMarkdown` struct is returned, and errors are logged.
-    pub fn open_hasmmd(
+    #[cfg(test)]
+    fn open_hasmmd(
         base_path: PathBuf,
         hasmmd_file_path: PathBuf
     ) -> Result<(Self, String), String> {
@@ -338,7 +347,8 @@ impl HASMMarkdown {
     /// * base path : Local application path for storing editing file
     /// ##### Outputs
     /// * HASM Markdown Structure (self)
-    pub fn create_new_hasmmd(base_path: PathBuf) -> Self {
+    #[cfg(test)]
+    fn create_new_hasmmd(base_path: PathBuf) -> Self {
         // Step 0. Init logger
         init_logger();
         debug!("[START] create_new_hasmmd - Creating new HASM package at {}", base_path.display());

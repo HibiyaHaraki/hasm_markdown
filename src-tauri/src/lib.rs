@@ -18,7 +18,7 @@ mod services;
 // Crates
 use crate::logger::init_logger;
 use hasm_markdown::HASMMarkdown;
-use log::{debug, error, info, trace, warn};
+use log::info;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::Manager;
@@ -89,13 +89,13 @@ fn check_hasmmd(
 }
 */
 
-/// [REQ-MD-01-004][REQ-MD-01-005] Launch the interactive application.
+/// [REQ-MD-01-004][REQ-MD-01-005][REQ-MD-01-007] Launch the interactive application.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     run_with_launch_path(None);
 }
 
-/// [REQ-MD-01-004][REQ-MD-01-005] Launch the GUI with an optional target.
+/// [REQ-MD-01-004][REQ-MD-01-005][REQ-MD-01-007] Launch the GUI with an optional target.
 pub fn run_with_launch_path(launch_path: Option<String>) {
     let show_splash = commands::splash::should_show_splash(launch_path.as_deref());
     tauri::Builder::default()

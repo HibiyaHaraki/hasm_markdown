@@ -1,0 +1,121 @@
+/* Editing controls and the asset search shared with AssetWindow. */
+.HASM_Markdown_Editor_EditorCol {
+    overflow-y: auto;
+}
+
+.HASM_Markdown_Editor_EditorCol_Editor {
+    min-height: 10rem;
+}
+
+.EditorTools,
+.EditorFind {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--theme-border);
+    color: var(--theme-text);
+    background: var(--theme-surface);
+}
+
+.EditorTools {
+    max-height: 112px;
+    overflow-y: auto;
+}
+
+.EditorTools .btn,
+.EditorFind .btn,
+.AssetWindow_InsertButton {
+    border: 1px solid var(--theme-border);
+    border-radius: 0;
+    color: var(--theme-text);
+    background: var(--theme-surface);
+    font-size: 0.75rem;
+}
+
+.EditorTools .btn:hover,
+.EditorFind .btn:hover,
+.AssetWindow_InsertButton:hover {
+    color: var(--theme-text);
+    background: var(--theme-soft);
+    border-color: var(--theme-accent-readable);
+}
+
+.EditorTools .form-select,
+.EditorFind .form-control,
+.EditorAssetSearch .form-control,
+.EditorTools .form-select:focus,
+.EditorFind .form-control:focus,
+.EditorAssetSearch .form-control:focus {
+    border: 1px solid var(--theme-border);
+    border-radius: 0;
+    color: var(--theme-text);
+    background-color: var(--theme-surface);
+    font-size: 0.8rem;
+}
+
+.EditorFind .btn:disabled {
+    color: var(--theme-text);
+    background: var(--theme-surface);
+    border-style: dashed;
+    opacity: 1;
+}
+
+.EditorAssetSearch .form-control::placeholder {
+    color: var(--theme-muted);
+    opacity: 1;
+}
+
+.EditorAssetShelf .EditorAssetShelf_Item {
+    color: var(--theme-text);
+    background: var(--theme-surface);
+}
+
+.EditorFind .form-check-input:checked {
+    background-color: var(--theme-accent-readable);
+    border-color: var(--theme-accent-readable);
+}
+
+.EditorTools option {
+    color: var(--theme-text);
+    background: var(--theme-surface);
+}
+
+.EditorTools :focus-visible,
+.EditorFind :focus-visible,
+.EditorAssetSearch :focus-visible,
+.AssetWindow_InsertButton:focus-visible {
+    outline: 2px solid var(--theme-accent-readable);
+    outline-offset: 1px;
+}
+
+.EditorFind {
+    max-height: 220px;
+    overflow-y: auto;
+    font-size: 0.8rem;
+}
+
+.EditorFind > .form-group,
+.EditorFind > div:has(> .form-control) {
+    flex: 1 1 130px;
+    min-width: 0;
+}
+
+.EditorFind .form-label {
+    margin-bottom: 3px;
+}
+
+.EditorFind_Actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+}
+
+.EditorAssetSearch {
+    margin-bottom: 8px;
+    min-width: 0;
+}
+

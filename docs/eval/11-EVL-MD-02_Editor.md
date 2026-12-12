@@ -6,6 +6,32 @@ The executable evaluation command is `npm run check:seq-md-02`. It runs pure res
 
 ---
 
+## Efficient authoring regression cases
+
+All cases below execute in `npm run check:seq-md-02`. Transformation cases use
+the production helper; interaction cases mount the actual React editor and
+drive browser selection, controls and keyboard events. Existing autosave cases
+continue to check the actual frontend invoke payload with mocked IPC. No new
+backend command is introduced, and these tests do not claim native webview
+or filesystem coverage.
+
+| Test ID | Trace Requirement ID | Test Type | Scenario and expected result |
+| --- | --- | --- | --- |
+| **`TC-MD-02-EDIT-001`** <a name="tc-md-02-edit-001"></a> | `REQ-MD-02-110` `REQ-MD-02-111` `REQ-MD-02-112` | Positive | Verify formatting/toggle offsets, selected-line boundaries, ordered/task continuation, heading conversion, indentation round trip, and literal case-insensitive search. |
+| **`TC-MD-02-EDIT-002`** <a name="tc-md-02-edit-002"></a> | `REQ-MD-02-110` `REQ-MD-02-111` `REQ-MD-02-112` | Negative | Empty lists exit; fenced code does not continue lists; outdent preserves unindented text; empty/unmatched queries do not match; Unicode does not shift offsets; embedded backticks remain protected; backward selections are normalized. |
+| **`TC-MD-02-EDIT-003`** <a name="tc-md-02-edit-003"></a> | `REQ-MD-02-110` | Positive | Format a backward selection with the toolbar, verify preview, undo/redo, Ctrl and Meta shortcuts, link placeholder selection and heading control. |
+| **`TC-MD-02-EDIT-004`** <a name="tc-md-02-edit-004"></a> | `REQ-MD-02-111` `REQ-MD-02-110` | Positive / Negative | Continue/exit a list, indent/outdent selected lines without touching the next line, replace a selection with Enter, ignore a composing Enter event and undo the replacement; typing after a terminal newline stays on the new line. |
+| **`TC-MD-02-EDIT-005`** <a name="tc-md-02-edit-005"></a> | `REQ-MD-02-112` | Positive | Open find by shortcut; verify counts and wrap navigation; replace literal dots with literal `$&`; undo Replace all as one edit; check case-sensitive and empty single replacement. |
+| **`TC-MD-02-EDIT-006`** <a name="tc-md-02-edit-006"></a> | `REQ-MD-02-112` | Negative | Empty and unmatched queries disable actions and preserve content; Escape closes the panel. |
+| **`TC-MD-02-EDIT-007`** <a name="tc-md-02-edit-007"></a> | `REQ-MD-02-110` | Positive / Negative | Type after syntax refresh; undo/redo restores text; paste with conflicting HTML imports only literal plain text and normalizes newlines; undo removes the paste. |
+| **`TC-MD-02-EDIT-008`** <a name="tc-md-02-edit-008"></a> | `REQ-MD-02-110` | Positive | Invoke every remaining formatting button in the real editor, verify exact Markdown and dirty state, and undo each transformation; no browser exceptions occur. |
+| **`TC-MD-02-EDIT-009`** <a name="tc-md-02-edit-009"></a> | `REQ-MD-02-110` `REQ-MD-02-112` `REQ-MD-03-041` | Positive / Negative | Check foreground/background contrast of new controls, focused inputs, disabled actions and heading options at 4.5:1 or above in every application palette. With find and assets open at 390px width, controls do not overflow and the editor remains usable. |
+| **`TC-MD-02-EDIT-010`** <a name="tc-md-02-edit-010"></a> | `REQ-MD-02-110` | Positive | Apply heading formatting through the mounted toolbar and verify the exact transformed content reaches `save_local_markdown_buffer` through frontend IPC. |
+| **`TC-MD-03-EDIT-001`** <a name="tc-md-03-edit-001"></a> | `REQ-MD-03-041` | Positive | Search aliases with different casing in both asset surfaces; insert the chosen existing reference at a cursor retained across search/menu focus; undo shelf insertion. |
+| **`TC-MD-03-EDIT-002`** <a name="tc-md-03-edit-002"></a> | `REQ-MD-03-041` | Negative | Deleted/unmatched searches expose no insertion actions, announce no matching assets, and clearing search restores active entries. |
+
+---
+
 ## Preconditions and Verification
 
 Preconditions describe the document and application state required for each assertion. A server HTTP response alone is insufficient; the evaluated page must also render the editor fixture.

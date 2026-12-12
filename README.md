@@ -65,6 +65,26 @@ loaded into memory, so available memory and webview limits constrain file size.
 See the [asset management architecture](docs/arch/12-SEQ-MD-03_AssetManagement.md)
 for the complete text-extension list and storage behavior.
 
+## Efficient writing
+
+- Use the editor toolbar for headings, bold/italic, links, inline/fenced code,
+  quotes, lists, task lists and table templates. Selected text stays selected
+  across toolbar focus.
+- Shortcuts: `Ctrl/Cmd+B` (bold), `I` (italic), `K` (link), `E` (inline code),
+  `F` or `H` (find/replace), `Z` (undo), `Shift+Z` (redo); `Ctrl+Y` also redoes.
+  `Ctrl/Cmd+S` remains disabled; package saving is an explicit menu action.
+- Enter continues lists and unchecked tasks; Enter on an empty item exits it.
+  Shift+Enter inserts a plain newline. Tab/Shift+Tab indent/outdent with two spaces.
+- Find/replace is literal with optional case matching, wraparound navigation,
+  live counts and undoable Replace all. Escape closes the search panel.
+- Search assets by alias in the shelf or Assets drawer. Insert reuses the
+  selected asset at your retained cursor without uploading it again.
+- Undo history is local to the current workspace session (up to 200 prior edits).
+
+Run `npm run check:seq-md-02` for authoring, asset-reuse and autosave regression
+coverage. See [requirements](docs/req/11-REQ-MD-02_Editor.md) and
+[evaluation cases](docs/eval/11-EVL-MD-02_Editor.md).
+
 ## 🧩 Project structure
 
 ```text

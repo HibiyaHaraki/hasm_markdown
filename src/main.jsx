@@ -26,6 +26,7 @@ import {
 
 // CSS
 import "./main.css";
+import { setEditorSelectionOffsets } from "./editorCommands.js";
 
 // Bootstrap
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -170,40 +171,6 @@ function getRelativeLuminance(hexColor) {
   const channels = [0, 2, 4].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255);
   const linear = channels.map((channel) => channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
   return (0.2126 * linear[0]) + (0.7152 * linear[1]) + (0.0722 * linear[2]);
-}
-
-function getEditorSelectionOffsets(element) {
-  const selection = window.getSelection();
-  if (!selection?.rangeCount || !element.contains(selection.anchorNode)) return { start: 0, end: 0 };
-  const measure = (node, offset) => {
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    range.setEnd(node, offset);
-    return range.toString().length;
-  };
-  return { start: measure(selection.anchorNode, selection.anchorOffset), end: measure(selection.focusNode, selection.focusOffset) };
-}
-
-function setEditorSelectionOffsets(element, start, end) {
-  const locate = (offset) => {
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    let remaining = offset;
-    let node = walker.nextNode();
-    while (node) {
-      if (remaining <= node.textContent.length) return { node, offset: remaining };
-      remaining -= node.textContent.length;
-      node = walker.nextNode();
-    }
-    return { node: element, offset: element.childNodes.length };
-  };
-  const range = document.createRange();
-  const startPosition = locate(start);
-  const endPosition = locate(end);
-  range.setStart(startPosition.node, startPosition.offset);
-  range.setEnd(endPosition.node, endPosition.offset);
-  const selection = window.getSelection();
-  selection.removeAllRanges();
-  selection.addRange(range);
 }
 
 function getContrastRatio(firstColor, secondColor) {
@@ -458,6 +425,7 @@ function App() {
   const [demoTourOpen, setDemoTourOpen] = useState(false);
   const [demoTourError, setDemoTourError] = useState("");
   const editorRef = React.useRef(null);
+  const insertEditorTextRef = React.useRef(null);
   const [phase, setPhase] = useState(
     initialFixture ? "editor"
       : window.location.pathname === "/tutorial" ? "tutorial"
@@ -660,15 +628,8 @@ function App() {
       setMarkdown((value) => `${value}${value.endsWith("\n") ? "" : "\n"}${insertion}\n`);
       return;
     }
-    const { start, end } = getEditorSelectionOffsets(editor);
-    const next = `${markdown.slice(0, start)}${insertion}${markdown.slice(end)}`;
-    setMarkdown(next);
-    requestAnimationFrame(() => {
-      editor.focus();
-      const position = start + insertion.length;
-      setEditorSelectionOffsets(editor, position, position);
-    });
-  }, [markdown, currentPackage?.manifest]);
+    insertEditorTextRef.current(insertion);
+  }, [currentPackage?.manifest]);
 
   const selectDiagnostic = useCallback((asset) => {
     const editor = editorRef.current;
@@ -849,7 +810,7 @@ function App() {
           onStatusChange={setEditorStatus}
           onAutosaveComplete={setLastAutosavedAt}
           onInsertAsset={insertAssetAtCursor}
-          onEditorReady={(element) => { editorRef.current = element; }}
+          onEditorReady={(element, insertText) => { editorRef.current = element; insertEditorTextRef.current = insertText; }}
           currentPackage={currentPackage}
           viewMode={demoTourOpen && currentPackage?.isDemo ? "split" : viewMode}
           editorColorMode={editorColorMode}

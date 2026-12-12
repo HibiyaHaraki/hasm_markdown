@@ -13,13 +13,6 @@ pub fn read_metadata(archive_path: &Path) -> Result<(String, String), PackageErr
     Ok((markdown, manifest))
 }
 
-pub fn contains_entry(archive_path: &Path, relative_path: &str) -> Result<bool, PackageError> {
-    let file = File::open(archive_path)?;
-    let mut archive = ZipArchive::new(file)?;
-    let found = archive.by_name(relative_path).is_ok();
-    Ok(found)
-}
-
 /// [REQ-MD-01-002] Enumerate archive assets for verification.
 pub fn list_asset_entries(archive_path: &Path) -> Result<Vec<String>, PackageError> {
     let file = File::open(archive_path)?;

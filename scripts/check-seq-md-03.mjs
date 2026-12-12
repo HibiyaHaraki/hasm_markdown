@@ -221,9 +221,14 @@ async function browserChecks() {
         await page.getByRole("button", { name: "Select file" }).click();
         await page.getByRole("button", { name: "Register", exact: true }).click();
         await page.getByRole("button", { name: "Close assets" }).click();
+        const insertedContent = await editor.textContent();
+        assert(insertedContent.includes(`](asset:${filename})`), `registration did not insert ${filename}: ${JSON.stringify(insertedContent)}`);
       }
       const preview = page.locator(".HASM_Markdown_Editor_ViewerCol_Viewer");
-      await preview.locator("pre code").waitFor();
+      assert((await editor.textContent()).includes("[notes.log](asset:notes.log)"), `later registration lost an earlier reference: ${JSON.stringify(await editor.textContent())}`);
+      await preview.locator("pre code").waitFor().catch(async (error) => {
+        throw new Error(`${error.message}\nBuffer: ${JSON.stringify(await editor.textContent())}\nPreview: ${await preview.innerHTML()}`);
+      });
       assert((await preview.locator("pre code").textContent()).includes("<hello>\nlog"), "UTF-8 text was not rendered as literal text");
       await preview.locator('iframe[title="page.html"]').waitFor();
       assert(await preview.locator('iframe[title="page.html"]').getAttribute("sandbox") === "", "HTML preview is not sandboxed");
