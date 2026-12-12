@@ -386,3 +386,6 @@ export interface PackageStatePayload {
 The selection, loading, and error states use the shared `BootScreen_Panel`.
 Its small-screen padding at widths up to 560px matches HASM's paper panel:
 28px vertically and 22px horizontally.
+At widths up to 720px, `.Menu.navbar` explicitly wraps the header controls,
+overriding Bootstrap's `navbar-expand` no-wrap rule so the workspace menu
+remains within the viewport.

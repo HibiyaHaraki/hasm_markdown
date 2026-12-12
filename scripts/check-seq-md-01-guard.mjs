@@ -53,7 +53,8 @@ try {
     throw new Error(`Guard failed: ${JSON.stringify(output)}`);
   }
   console.log(`${GREEN}PASS${RESET} TC-MD-01-GUARD-001 Unauthorized Direct Navigation`);
-  for (const [width, height, theme] of [[1280, 800, "classic"], [360, 500, "classic"], [1280, 800, "sand"], [360, 500, "sand"]]) {
+  for (const [width, height, theme] of ["classic", "sand"].flatMap((theme) =>
+    [[1280, 800], [320, 500], [360, 500], [560, 500], [720, 500], [721, 500]].map(([width, height]) => [width, height, theme]))) {
     await page.setViewportSize({ width, height });
     await page.evaluate((pattern) => localStorage.setItem("hasm_theme_preference", pattern), theme);
     await page.goto(`${url}/editor`, { waitUntil: "networkidle" });
@@ -61,15 +62,18 @@ try {
     const layout = await page.locator(".BootScreen").evaluate((screen) => {
       const panel = screen.querySelector(".BootScreen_Panel");
       const buttons = [...screen.querySelectorAll(".BootScreen_Actions > button")];
+      const header = document.querySelector(".Menu");
+      const menuBounds = document.querySelector(".Menu_Toggle").getBoundingClientRect();
       return {
         panelWidth: panel.getBoundingClientRect().width,
         panelPadding: getComputedStyle(panel).padding,
         overflow: screen.scrollWidth > screen.clientWidth,
         stacked: buttons.every((button) => Math.abs(button.getBoundingClientRect().width - buttons[0].getBoundingClientRect().width) < 1),
-        menuInside: document.querySelector(".Menu_Toggle").getBoundingClientRect().right <= innerWidth,
+        headerOverflow: header.scrollWidth > header.clientWidth,
+        menuInside: menuBounds.left >= 0 && menuBounds.right <= innerWidth,
       };
     });
-    if (layout.panelWidth > 620 || layout.overflow || !layout.stacked || !layout.menuInside) {
+    if (layout.panelWidth > 620 || layout.overflow || layout.headerOverflow || !layout.stacked || !layout.menuInside) {
       throw new Error(`Selection layout failed at ${width}x${height} (${theme}): ${JSON.stringify(layout)}`);
     }
     if (width <= 560 && layout.panelPadding !== "28px 22px") {
@@ -79,6 +83,10 @@ try {
     if (!await page.getByRole("button", { name: "Open Demo Workspace", exact: true }).isVisible()) {
       throw new Error(`Selection actions are inaccessible at ${width}x${height}`);
     }
+    await page.getByRole("button", { name: "Open workspace menu" }).click();
+    await page.getByRole("dialog", { name: "Workspace menu", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Close menu", exact: true }).click();
+    await page.getByRole("dialog", { name: "Workspace menu", exact: true }).waitFor({ state: "hidden" });
   }
   console.log(`${GREEN}PASS${RESET} TC-MD-01-DESIGN-001 Responsive HASM workspace selection`);
 

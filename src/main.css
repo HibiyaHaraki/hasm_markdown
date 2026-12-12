@@ -1956,7 +1956,7 @@ html body .HASM_Markdown_Editor_ViewerCol_Viewer * {
         padding: 0 20px 24px;
     }
 
-    .Menu {
+    .Menu.navbar {
         flex-wrap: wrap;
         gap: 8px;
     }
