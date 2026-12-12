@@ -26,6 +26,20 @@ const autosaveIntervalMs = typeof window !== "undefined"
   ? 100
   : 3000;
 
+const editorToolIcons = {
+  bold: <strong>B</strong>,
+  italic: <em>I</em>,
+  link: <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.72" /><path d="M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.72-1.72" /></svg>,
+  code: <svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16" /></svg>,
+  fence: <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 8h16M8 13l-2 2 2 2m4 0h4" /></svg>,
+  quote: <svg viewBox="0 0 24 24"><path d="M4 11h6v7H3v-6c0-4 2-6 6-7m9 6h4v7h-7v-6c0-4 2-6 6-7" /></svg>,
+  bullet: <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></svg>,
+  ordered: <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 5v3m-1 0h2m-2 3h2l-2 3h2m-2 3h2" /></svg>,
+  task: <svg viewBox="0 0 24 24"><path d="m3 6 1.5 1.5L7 5m2 1h12M3 13l1.5 1.5L7 12m2 1h12M3 19h4m2 0h12" /></svg>,
+  table: <svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 10h18M9 4v16m6-16v16" /></svg>,
+  find: <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>,
+};
+
 // Markdown parser and asset resolution
 import { createAssetMarkdownIt, findMissingAssetLines } from "./assetResolverPlugin.js";
 
@@ -429,11 +443,15 @@ function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatus
             ["ordered", "Numbered list"], ["task", "Task list"], ["table", "Table"],
           ].map(([command, label, shortcut]) => (
             <Button key={command} variant="light" onMouseDown={(event) => event.preventDefault()}
-              title={shortcut ? `${label} (${shortcut})` : label} onClick={() => runCommand(command)}>
-              {label}
+              aria-label={label}
+              title={shortcut ? `${label} (${shortcut})` : label}
+              onClick={() => runCommand(command)}>
+              <span className="EditorTools_Icon" aria-hidden="true">{editorToolIcons[command]}</span>
             </Button>
           ))}
-          <Button variant="light" onClick={showFind} title="Find and replace (Ctrl/Cmd+F)">Find / Replace</Button>
+          <Button variant="light" onClick={showFind} aria-label="Find / Replace" title="Find and replace (Ctrl/Cmd+F)">
+            <span className="EditorTools_Icon" aria-hidden="true">{editorToolIcons.find}</span>
+          </Button>
         </div>
         {findOpen && (
           <div className="EditorFind" role="search" aria-label="Find and replace"

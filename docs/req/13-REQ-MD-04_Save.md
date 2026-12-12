@@ -4,8 +4,8 @@
 
 ### 1.1 Save Invocation & Target Determination
 
-* **`REQ-MD-04-001` (In-Place Save Trigger):** Upon clicking the "Save" toolbar button, the system shall execute an in-place overwrite save using the active workspace target path (`targetPath`). <a name="req-md-04-001"></a>
-* **`REQ-MD-04-002` (Export As Trigger & OS Dialog):** Upon clicking "Export Package" (or "Save As"), the system shall invoke the OS native save file dialog to capture a new destination target path (`newTargetPath`) and target format (`.hasmmd` ZIP Archive or Folder). <a name="req-md-04-002"></a>
+* **`REQ-MD-04-001` (In-Place Save Trigger):** The persistent application header shall show an enabled "Save" button when a workspace is available. Clicking it shall execute an in-place overwrite save using the active workspace target path (`targetPath`). <a name="req-md-04-001"></a>
+* **`REQ-MD-04-002` (Export As Trigger & OS Dialog):** The persistent application header shall show an enabled "Save as" button when a workspace is available. Clicking it shall invoke the OS native save file dialog to capture a new destination target path (`newTargetPath`) and target format (`.hasmmd` ZIP Archive or Folder). <a name="req-md-04-002"></a>
 * **`REQ-MD-04-003` (Progress Modal Display & Event Subscription):** Upon starting save or export execution, the frontend shall display a non-dismissible Save/Export Progress Modal and subscribe to `save_progress` IPC events. <a name="req-md-04-003"></a>
 
 ---
