@@ -23,6 +23,21 @@ based on the extension, not content inspection. Supported text extensions are
 All previews and downloads currently load asset bytes into memory, so practical
 file size depends on the available memory and webview limits.
 
+### Search and insertion (`REQ-MD-03-041`)
+
+The shelf and Asset Window independently filter active aliases using a trimmed,
+case-insensitive substring query. Search is local view state, not manifest data;
+deleted aliases are excluded before searching. An empty result is explicitly
+announced, and clearing the query restores active assets. The Asset Window adds
+an Insert action separate from its preview-path tooltip and delete control.
+
+Both surfaces call `main.jsx`'s existing asset insertion handler, which constructs
+the unchanged image/link `asset:` reference and delegates to the editor-provided
+insertion callback. The editor retains the last valid selection across search,
+menus and the off-canvas drawer, commits through SEQ-MD-02's history-aware edit
+path, and restores the cursor after the inserted reference. Reusing an asset
+does not invoke registration, read asset bytes again, or mutate the manifest.
+
 1. **`SEQ-MD-03-A` (Open Asset Window):** Invoked via Toolbar button to inspect registered assets, physical missing file warnings, deleted asset flags, and unregistered orphan files.
 2. **`SEQ-MD-03-C` (Add Single Asset via File Picker + Custom Alias Naming):** Invoking the themed OS native file picker control (single selection), prompting the Alias Naming Modal, registering the absolute path into the active manifest, and updating runtime mappings. Drag-and-drop is intentionally unavailable.
 4. **`SEQ-MD-03-D` (Soft Delete Asset with Real-time `main.md` Reference Inspection & Delete Flag):** Scanning active `main.md` text prior to deletion, displaying line warnings if referenced, and marking the asset entry as `isDeleted: true` in `assets.json` without removing metadata or UUIDs.

@@ -2,6 +2,8 @@ import { spawn, spawnSync } from "node:child_process";
 import http from "node:http";
 import { chromium } from "playwright";
 import { createAssetMarkdownIt, findMissingAssetLines } from "../src/assetResolverPlugin.js";
+import { editMarkdown, findMatches } from "../src/editorCommands.js";
+import { COLOR_PATTERN_OPTIONS } from "../src/hasm_color_pattern/src/index.js";
 
 const root = process.cwd();
 const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
@@ -25,6 +27,33 @@ async function record(id, name, check) {
 }
 
 async function checkResolverContract() {
+  await record("TC-MD-02-EDIT-001", "Markdown transformations and literal search", () => {
+    const bold = editMarkdown("before text after", 7, 11, "bold");
+    assert(bold.text === "before **text** after" && bold.start === 9 && bold.end === 13, "bold selection was not preserved");
+    assert(editMarkdown(bold.text, bold.start, bold.end, "bold").text === "before text after", "bold did not toggle off");
+    assert(editMarkdown("a\nb\nc", 0, 4, "bullet").text === "- a\n- b\nc", "selection ending at a newline included the next line");
+    assert(editMarkdown("a\nb", 0, 3, "ordered").text === "1. a\n2. b", "numbered list was not generated");
+    assert(editMarkdown("1. a\n2. b", 0, 9, "ordered").text === "a\nb", "numbered list did not toggle off");
+    assert(editMarkdown("# Title", 0, 7, "heading3").text === "### Title", "heading conversion failed");
+    assert(editMarkdown("- [x] done", 10, 10, "enter").text === "- [x] done\n- [ ] ", "task did not continue unchecked");
+    assert(editMarkdown("9) item", 7, 7, "enter").text === "9) item\n10) ", "ordered list did not increment");
+    const indented = editMarkdown("a\nb", 0, 3, "indent");
+    assert(editMarkdown(indented.text, indented.start, indented.end, "outdent").text === "a\nb", "indent round trip failed");
+    assert(JSON.stringify(findMatches("A.b a.b Axb", "a.b")) === JSON.stringify([{ start: 0, end: 3 }, { start: 4, end: 7 }]), "search was not literal and case insensitive");
+  });
+  await record("TC-MD-02-EDIT-002", "Empty lists, code fences and empty queries", () => {
+    assert(editMarkdown("- ", 2, 2, "enter").text === "", "empty list did not exit");
+    assert(editMarkdown("- [ ] ", 6, 6, "enter").text === "", "empty task did not exit");
+    assert(editMarkdown("```\n- code", 10, 10, "enter").text === "```\n- code\n", "code acquired a list marker");
+    assert(editMarkdown("~~~js\n- code", 12, 12, "enter").text === "~~~js\n- code\n", "tilde code acquired a list marker");
+    assert(editMarkdown("a\nb", 0, 3, "outdent").text === "a\nb", "outdent removed non-indentation");
+    assert(findMatches("text", "").length === 0 && findMatches("Text", "text", true).length === 0, "empty query or case-sensitive miss matched");
+    assert(findMatches("\u0130text TEXT", "text")[0].start === 1, "Unicode search shifted offsets");
+    assert(editMarkdown("```", 0, 3, "fence").text === "````\n```\n````", "embedded fences were not protected");
+    assert(editMarkdown("a`b", 0, 3, "code").text === "``a`b``", "embedded backticks were not protected");
+    const backward = editMarkdown("word", 4, 0, "bold");
+    assert(backward.text === "**word**", "backward selection was not normalized");
+  });
   await record("TC-MD-02-REACT-001", "Archive Streaming Asset Protocol", () => {
     const archive = createAssetMarkdownIt({
       uuid: "package-1",
@@ -129,7 +158,7 @@ async function checkBrowserContract() {
   try {
     await waitForServer(targetUrl);
     const browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage();
+    const page = await browser.newPage({ reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(targetUrl, { waitUntil: "networkidle" });
@@ -211,6 +240,234 @@ async function checkBrowserContract() {
       await editor.press("Control+S");
       assert((await editor.textContent()) === "![missing](asset:unknown)", "Ctrl+S changed editor content");
     });
+
+    const selectText = async (start, end, backward = false) => {
+      await editor.focus();
+      await editor.evaluate((element, offsets) => {
+        const locate = (offset) => {
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            if (offset <= node.length) return [node, offset];
+            offset -= node.length;
+          }
+          return [element, element.childNodes.length];
+        };
+        const first = locate(offsets.start);
+        const last = locate(offsets.end);
+        window.getSelection().setBaseAndExtent(...(offsets.backward ? last : first), ...(offsets.backward ? first : last));
+      }, { start, end, backward });
+    };
+    const expectText = async (expected) => {
+      const actual = await editor.textContent();
+      assert(actual === expected, `editor buffer mismatch\nExpected: ${JSON.stringify(expected)}\nActual: ${JSON.stringify(actual)}`);
+    };
+    await record("TC-MD-02-EDIT-003", "Toolbar, backward selection, shortcuts and undo", async () => {
+      await editor.fill("before word after");
+      await selectText(7, 11, true);
+      await page.getByRole("button", { name: "Bold", exact: true }).click();
+      await expectText("before **word** after");
+      assert(await page.locator(".HASM_Markdown_Editor_ViewerCol_Viewer strong").textContent() === "word", "preview did not render bold");
+      await editor.press("Control+Z");
+      await expectText("before word after");
+      await editor.press("Control+Shift+Z");
+      await expectText("before **word** after");
+      await editor.press("Control+B");
+      await expectText("before word after");
+      await selectText(7, 11);
+      await editor.press("Meta+i");
+      await expectText("before *word* after");
+      await editor.press("Control+Z");
+      await expectText("before word after");
+      await selectText(7, 11);
+      await editor.press("Control+K");
+      await expectText("before [word](https://) after");
+      assert(await page.evaluate(() => window.getSelection().toString()) === "https://", "link destination was not selected");
+      await page.getByLabel("Heading level").selectOption("2");
+      assert((await editor.textContent()).startsWith("## "), "heading selection did not affect the editor");
+    });
+    await record("TC-MD-02-EDIT-004", "Smart keys, replacement selection and composition guard", async () => {
+      await editor.fill("- item");
+      await selectText(6, 6);
+      await editor.press("Enter");
+      await expectText("- item\n- ");
+      await editor.press("Enter");
+      await expectText("- item\n");
+      await editor.fill("a\nb\nc");
+      await selectText(0, 4);
+      await editor.press("Tab");
+      await expectText("  a\n  b\nc");
+      await editor.press("Shift+Tab");
+      await expectText("a\nb\nc");
+      await editor.fill("first LAST");
+      await selectText(6, 10);
+      await editor.press("Enter");
+      await expectText("first \n");
+      await editor.evaluate((element) => element.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, isComposing: true })));
+      await expectText("first \n");
+      await editor.press("Control+Z");
+      await expectText("first LAST");
+      await editor.fill("first");
+      await selectText(5, 5);
+      await editor.press("Enter");
+      await editor.pressSequentially("second");
+      await expectText("first\nsecond");
+    });
+    await record("TC-MD-02-EDIT-005", "Find navigation, literal replacement and atomic undo", async () => {
+      await editor.fill("A.b a.b Axb");
+      await selectText(0, 0);
+      await editor.press("Control+F");
+      await page.getByLabel("Find text", { exact: true }).fill("a.b");
+      const search = page.getByRole("search", { name: "Find and replace" });
+      assert((await search.textContent()).includes("2 matches"), "literal match count was incorrect");
+      await search.getByRole("button", { name: "Next", exact: true }).click();
+      assert(await page.evaluate(() => window.getSelection().toString()) === "A.b", "Next did not select the first match");
+      await search.getByRole("button", { name: "Previous", exact: true }).click();
+      assert(await page.evaluate(() => window.getSelection().toString()) === "a.b", "Previous did not wrap");
+      await page.getByLabel("Replace with", { exact: true }).fill("$&");
+      await search.getByRole("button", { name: "Replace all", exact: true }).click();
+      await expectText("$& $& Axb");
+      await editor.press("Control+Z");
+      await expectText("A.b a.b Axb");
+      await page.getByLabel("Match case", { exact: true }).check();
+      assert((await search.textContent()).includes("1 matches"), "case-sensitive count was incorrect");
+      await search.getByRole("button", { name: "Next", exact: true }).click();
+      await page.getByLabel("Replace with", { exact: true }).fill("");
+      await search.getByRole("button", { name: "Replace", exact: true }).click();
+      await expectText("A.b  Axb");
+      await search.getByRole("button", { name: "Close find" }).click();
+    });
+    await record("TC-MD-02-EDIT-006", "Empty find and no-match replacement preserve content", async () => {
+      await editor.fill("unchanged");
+      await editor.press("Control+F");
+      const search = page.getByRole("search", { name: "Find and replace" });
+      await page.getByLabel("Find text", { exact: true }).fill("");
+      assert(await search.getByRole("button", { name: "Replace all" }).isDisabled(), "empty search allowed replacement");
+      await page.getByLabel("Find text", { exact: true }).fill("absent");
+      assert((await search.textContent()).includes("0 matches"), "no-match status was missing");
+      assert(await search.getByRole("button", { name: "Next", exact: true }).isDisabled(), "no-match navigation was enabled");
+      await expectText("unchanged");
+      await page.getByLabel("Find text", { exact: true }).press("Escape");
+      assert(await search.count() === 0, "Escape did not close find");
+    });
+    await record("TC-MD-03-EDIT-001", "Filtered shelf and manager insert at retained cursor", async () => {
+      await editor.fill("left right");
+      await selectText(5, 5);
+      await page.getByLabel("Search workspace assets").fill("PRES");
+      assert(await page.locator(".EditorAssetShelf_Item").count() === 1, "shelf alias search was not case-insensitive");
+      await page.getByRole("button", { name: "Insert present; preview path available on hover", exact: true }).click();
+      await expectText("left ![alt](asset:present)right");
+      await editor.press("Control+Z");
+      await expectText("left right");
+      await selectText(5, 5);
+      await page.getByRole("button", { name: "Open workspace menu" }).click();
+      const appearance = page.getByRole("button", { name: /^Appearance/ });
+      if (await appearance.getAttribute("aria-expanded") !== "true") {
+        await appearance.click();
+      }
+      await page.getByRole("button", { name: "Open asset library", exact: true }).click();
+      await page.getByLabel("Search assets", { exact: true }).fill("SECO");
+      await page.getByRole("button", { name: "Insert existing asset second", exact: true }).click();
+      await expectText("left ![alt](asset:second)right");
+      await page.getByRole("button", { name: "Close assets", exact: true }).click();
+    });
+    await record("TC-MD-03-EDIT-002", "Unmatched and deleted assets cannot be inserted", async () => {
+      await page.getByLabel("Search workspace assets").fill("deleted");
+      assert(await page.locator(".EditorAssetShelf_Item").count() === 0, "deleted asset appeared in the shelf");
+      assert((await page.locator("#editor-asset-shelf").textContent()).includes("No matching assets."), "empty result message was missing");
+      await page.getByRole("button", { name: "Open workspace menu" }).click();
+      const appearance = page.getByRole("button", { name: /^Appearance/ });
+      if (await appearance.getAttribute("aria-expanded") !== "true") {
+        await appearance.click();
+      }
+      await page.getByRole("button", { name: "Open asset library", exact: true }).click();
+      await page.getByLabel("Search assets", { exact: true }).fill("absent");
+      assert(await page.getByRole("button", { name: /^Insert existing asset/ }).count() === 0, "manager showed unmatched assets");
+      await page.getByRole("button", { name: "Close assets", exact: true }).click();
+      await page.getByLabel("Search workspace assets").fill("");
+      assert(await page.locator(".EditorAssetShelf_Item").count() === 2, "clearing search did not restore active assets");
+    });
+    await record("TC-MD-02-EDIT-007", "Typing and plain-text paste share undo history", async () => {
+      await editor.fill("original");
+      await editor.blur();
+      await selectText(8, 8);
+      await editor.press("End");
+      await editor.pressSequentially("X");
+      await expectText("originalX");
+      await editor.press("Control+Z");
+      await expectText("original");
+      await editor.press("Control+Y");
+      await expectText("originalX");
+      await editor.evaluate((element) => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData("text/plain", "<b>literal</b>\r\nnext");
+        clipboardData.setData("text/html", "<b>not imported</b>");
+        element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+      });
+      await expectText("originalX<b>literal</b>\nnext");
+      assert(await editor.locator("b").count() === 0, "clipboard HTML was imported");
+      await editor.press("Control+Z");
+      await expectText("originalX");
+    });
+    await record("TC-MD-02-EDIT-008", "Every formatting control updates the real editor", async () => {
+      for (const [label, expected] of [
+        ["Inline code", "`word`"], ["Code block", "```\nword\n```"], ["Quote", "> word"],
+        ["Bullet list", "- word"], ["Numbered list", "1. word"], ["Task list", "- [ ] word"],
+        ["Table", "| Column 1 | Column 2 |\n| --- | --- |\n| Cell | Cell |"],
+      ]) {
+        await editor.fill("word");
+        await selectText(0, 4);
+        await page.getByRole("button", { name: label, exact: true }).click();
+        await expectText(expected);
+        assert(await page.locator(".HASM_Markdown_Editor").getAttribute("data-dirty") === "true", `${label} did not mark the buffer dirty`);
+        await editor.press("Control+Z");
+        await expectText("word");
+      }
+      assert(errors.length === 0, `browser errors detected: ${errors.join("; ")}`);
+    });
+    await record("TC-MD-02-EDIT-009", "Themed controls stay readable and fit narrow windows", async () => {
+      await page.getByRole("button", { name: "Find / Replace", exact: true }).click();
+      await page.getByLabel("Find text", { exact: true }).fill("no matches here");
+      for (const { id } of COLOR_PATTERN_OPTIONS) {
+        await page.getByRole("button", { name: "Open workspace menu" }).click();
+        const appearance = page.getByRole("button", { name: /^Appearance/ });
+        if (await appearance.getAttribute("aria-expanded") !== "true") {
+          await appearance.click();
+        }
+        await page.getByLabel("Color pattern", { exact: true }).selectOption(id);
+        await page.getByRole("button", { name: "Close menu", exact: true }).click();
+        await page.getByRole("dialog", { name: "Workspace menu", exact: true }).waitFor({ state: "hidden" });
+        await page.getByLabel("Find text", { exact: true }).focus();
+        const failures = await page.evaluate(() => {
+          const luminance = (color) => {
+            const channels = color.match(/[\d.]+/g).slice(0, 3).map((value) => {
+              const channel = Number(value) / 255;
+              return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+            });
+            return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+          };
+          return [...document.querySelectorAll(".EditorTools .btn, .EditorTools .form-select, .EditorTools option, .EditorFind .form-control, .EditorFind .btn, .EditorAssetSearch .form-control")]
+            .flatMap((element) => {
+              const style = getComputedStyle(element);
+              const backgroundChannels = style.backgroundColor.match(/[\d.]+/g);
+              if (backgroundChannels.length > 3 && Number(backgroundChannels[3]) < 1) {
+                return [`${element.textContent || element.id}: control surface is not opaque (${style.backgroundColor})`];
+              }
+              const front = luminance(style.color);
+              const back = luminance(style.backgroundColor);
+              const ratio = (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05);
+              return ratio < 4.5 ? [`${element.textContent || element.id}: ${ratio.toFixed(2)} (${style.color} / ${style.backgroundColor})`] : [];
+            });
+        });
+        assert(!failures.length, `${id} controls failed WCAG AA: ${failures.join("; ")}`);
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "authoring controls overflowed a narrow viewport");
+      const bounds = await editor.boundingBox();
+      assert(bounds.width > 0 && bounds.height >= 80, `narrow editor became unusable: ${JSON.stringify(bounds)}`);
+      await page.getByRole("button", { name: "Close find", exact: true }).click();
+      await page.setViewportSize({ width: 1280, height: 720 });
+    });
     const autosavePage = await browser.newPage();
     await autosavePage.addInitScript(() => {
       window.__md02Invokes = [];
@@ -251,6 +508,14 @@ async function checkBrowserContract() {
       assert((await autosavePage.locator(".Menu_Status").textContent()).includes("Autosaved Locally at"), "autosave success status was not shown");
       await autosavePage.locator(".Menu_DiagnosticsTrigger").hover();
       assert(await autosavePage.getByText("autosave-unknown", { exact: true }).count() === 1, "autosave did not refresh error monitoring");
+    });
+
+    await record("TC-MD-02-EDIT-010", "Toolbar formatting reaches the autosave IPC boundary", async () => {
+      await autosavePage.getByLabel("Heading level", { exact: true }).selectOption("2");
+      await autosavePage.waitForTimeout(400);
+      const saves = await autosavePage.evaluate(() => window.__md02Invokes.filter(({ command }) => command === "save_local_markdown_buffer"));
+      assert(saves.length === 2 && saves[1].args.content === "## ![autosave](asset:autosave-unknown)",
+        `formatted buffer did not reach local autosave: ${JSON.stringify(saves)}`);
     });
 
     await record("TC-MD-02-E2E-005", "Local Autosave Failure Recovery", async () => {

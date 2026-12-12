@@ -9,10 +9,12 @@
 
 // React
 import { useMemo, useRef, useEffect, useLayoutEffect, useState } from "react"; // React hooks for state and lifecycle management
-import { Button, Col, OverlayTrigger, Row, Stack, Tooltip } from "react-bootstrap"; // Bootstrap layout and form components
+import { Button, Col, Form, OverlayTrigger, Row, Stack, Tooltip } from "react-bootstrap"; // Bootstrap layout and form components
+import { editMarkdown, findMatches, getEditorSelectionOffsets, setEditorSelectionOffsets } from "./editorCommands.js";
 
 // CSS
 import "./main.css";
+import "./HASM_Markdown_Editor.css";
 
 // Tauri
 import { invoke } from "@tauri-apps/api/core"; // Tauri command invocation
@@ -43,41 +45,7 @@ function highlightMarkdown(markdown) {
           : match.startsWith("**") || match.startsWith("__") ? "Strong" : "Emphasis";
       return `<span class="MarkdownSyntax_${kind}">${match}</span>`;
     });
-  }).join("\n");
-}
-
-function getSelectionOffsets(element) {
-  const selection = window.getSelection();
-  if (!selection?.rangeCount || !element.contains(selection.anchorNode)) return null;
-  const measure = (node, offset) => {
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    range.setEnd(node, offset);
-    return range.toString().length;
-  };
-  return { start: measure(selection.anchorNode, selection.anchorOffset), end: measure(selection.focusNode, selection.focusOffset) };
-}
-
-function setSelectionOffsets(element, start, end) {
-  const locate = (offset) => {
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    let remaining = offset;
-    let node = walker.nextNode();
-    while (node) {
-      if (remaining <= node.textContent.length) return { node, offset: remaining };
-      remaining -= node.textContent.length;
-      node = walker.nextNode();
-    }
-    return { node: element, offset: element.childNodes.length };
-  };
-  const range = document.createRange();
-  const startPosition = locate(start);
-  const endPosition = locate(end);
-  range.setStart(startPosition.node, startPosition.offset);
-  range.setEnd(endPosition.node, endPosition.offset);
-  const selection = window.getSelection();
-  selection.removeAllRanges();
-  selection.addRange(range);
+  }).join("\n") + (markdown.endsWith("\n") ? '<br data-editor-sentinel="true">' : "");
 }
 
 function recalculateMissingAssets(markdown, manifest) {
@@ -100,7 +68,7 @@ function recalculateMissingAssets(markdown, manifest) {
 // Function : HASM_Markdown_Editor
 // Description : Definition of HASM Markdown Editor Component
 // ###################################################
-// [REQ-MD-02-001][REQ-MD-02-003][REQ-MD-02-004][REQ-MD-02-005][REQ-MD-02-010][REQ-MD-02-020][REQ-MD-02-102][REQ-MD-03-015][REQ-MD-03-040]
+// [REQ-MD-02-001][REQ-MD-02-003][REQ-MD-02-004][REQ-MD-02-005][REQ-MD-02-010][REQ-MD-02-020][REQ-MD-02-102][REQ-MD-02-110][REQ-MD-02-111][REQ-MD-02-112][REQ-MD-03-015][REQ-MD-03-040][REQ-MD-03-041]
 function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatusChange, onEditorReady, onAutosaveComplete, onInsertAsset, currentPackage, viewMode = "split", editorColorMode = "light" }) {
 
   // Define Refs for component state management
@@ -119,6 +87,129 @@ function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatus
   const [isAssetShelfOpen, setIsAssetShelfOpen] = useState(true);
   const [assetSources, setAssetSources] = useState({});
   const [editorHtml, setEditorHtml] = useState(() => highlightMarkdown(markdown));
+  const selectionRef = useRef({ start: 0, end: 0 });
+  const pendingSelectionRef = useRef(null);
+  const renderedHtmlRef = useRef(null);
+  const historyRef = useRef({ past: [], future: [] });
+  const beforeInputRef = useRef(null);
+  const findInputRef = useRef(null);
+  const [assetQuery, setAssetQuery] = useState("");
+  const [findOpen, setFindOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [replacement, setReplacement] = useState("");
+  const [matchCase, setMatchCase] = useState(false);
+  const [activeMatch, setActiveMatch] = useState(null);
+  const [findStatus, setFindStatus] = useState("");
+  const matches = useMemo(() => findMatches(markdown, query, matchCase), [markdown, query, matchCase]);
+
+  const rememberSelection = () => {
+    const editor = editorElementRef.current;
+    const selection = editor && document.activeElement === editor && getEditorSelectionOffsets(editor);
+    if (selection) selectionRef.current = selection;
+    return selectionRef.current;
+  };
+
+  const commitEdit = (next, { record = true, render = true, before = rememberSelection() } = {}) => {
+    if (record && next.text !== markdownRef.current) {
+      historyRef.current.past.push({ text: markdownRef.current, ...before });
+      if (historyRef.current.past.length > 200) historyRef.current.past.shift();
+      historyRef.current.future = [];
+    }
+    markdownRef.current = next.text;
+    lastUserInputRef.current = next.text;
+    selectionRef.current = { start: next.start, end: next.end };
+    if (render) {
+      pendingSelectionRef.current = selectionRef.current;
+      setEditorHtml(highlightMarkdown(next.text));
+    }
+    setMarkdown(next.text);
+    setActiveMatch(null);
+    onStatusChange?.(next.text === (currentPackage?.lastSavedContent ?? "") ? "Ready" : "Unsaved changes *");
+  };
+
+  const runCommand = (command) => {
+    const { start, end } = rememberSelection();
+    debugLog("[SEQ-MD-02][EDIT] Markdown command", { command });
+    commitEdit(editMarkdown(markdownRef.current, start, end, command));
+  };
+
+  const insertText = (text) => {
+    const { start, end } = rememberSelection();
+    commitEdit({ text: markdownRef.current.slice(0, start) + text + markdownRef.current.slice(end),
+      start: start + text.length, end: start + text.length });
+  };
+
+  const moveHistory = (redo) => {
+    const history = historyRef.current;
+    const from = redo ? history.future : history.past;
+    const to = redo ? history.past : history.future;
+    const next = from.pop();
+    if (!next) return;
+    to.push({ text: markdownRef.current, ...rememberSelection() });
+    commitEdit(next, { record: false });
+  };
+
+  const showFind = () => {
+    const { start, end } = rememberSelection();
+    if (end > start) setQuery(markdownRef.current.slice(start, end));
+    setFindOpen(true);
+    requestAnimationFrame(() => findInputRef.current?.focus());
+  };
+
+  const selectMatch = (direction) => {
+    if (!matches.length) return;
+    const { start, end } = selectionRef.current;
+    const current = matches.findIndex((match) => match.start === activeMatch);
+    let index = current >= 0 ? (current + direction + matches.length) % matches.length
+      : direction > 0 ? matches.findIndex((match) => match.start >= end)
+        : matches.findLastIndex((match) => match.end <= start);
+    if (index < 0) index = direction > 0 ? 0 : matches.length - 1;
+    const match = matches[index];
+    selectionRef.current = match;
+    editorElementRef.current.focus();
+    setEditorSelectionOffsets(editorElementRef.current, match.start, match.end);
+    setActiveMatch(match.start);
+    setFindStatus("");
+  };
+
+  const replaceMatches = (all) => {
+    if (!matches.length) return;
+    if (!all) {
+      const { start, end } = selectionRef.current;
+      const match = matches.find((item) => item.start === start && item.end === end);
+      if (!match) {
+        selectMatch(1);
+        setFindStatus("Match selected. Choose Replace again to confirm.");
+        return;
+      }
+      commitEdit({ text: markdown.slice(0, match.start) + replacement + markdown.slice(match.end),
+        start: match.start, end: match.start + replacement.length });
+      setFindStatus("Replaced 1 match.");
+      return;
+    }
+    let cursor = 0;
+    const pieces = [];
+    for (const match of matches) {
+      pieces.push(markdown.slice(cursor, match.start), replacement);
+      cursor = match.end;
+    }
+    pieces.push(markdown.slice(cursor));
+    commitEdit({ text: pieces.join(""), start: matches[0].start, end: matches[0].start + replacement.length });
+    setFindStatus(`Replaced ${matches.length} matches.`);
+    debugLog("[SEQ-MD-02][REPLACE] replaced matches", { count: matches.length });
+  };
+
+  useEffect(() => {
+    const remember = () => rememberSelection();
+    document.addEventListener("selectionchange", remember);
+    return () => document.removeEventListener("selectionchange", remember);
+  }, []);
+
+  useEffect(() => {
+    historyRef.current = { past: [], future: [] };
+    selectionRef.current = { start: 0, end: 0 };
+    setActiveMatch(null);
+  }, [currentPackage?.uuid]);
 
   const manifest = currentPackage?.manifest ?? { assets: {} };
   const missingAssets = currentPackage?.missingAssets ?? [];
@@ -138,6 +229,7 @@ function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatus
     () => Object.entries(manifest.assets ?? {}).filter(([, asset]) => !asset.isDeleted),
     [manifest.assets],
   );
+  const visibleAssets = assets.filter(([alias]) => alias.toLowerCase().includes(assetQuery.trim().toLowerCase()));
   const assetUsage = useMemo(() => {
     const usage = new Map();
     for (const match of markdown.matchAll(/asset:([^\s)]+)/g)) {
@@ -200,10 +292,18 @@ function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatus
 
   useLayoutEffect(() => {
     const editor = editorElementRef.current;
-    if (editor && editor.innerHTML !== editorHtml) {
+    if (editor && (pendingSelectionRef.current || renderedHtmlRef.current !== editorHtml) && editor.innerHTML !== editorHtml) {
       editor.innerHTML = editorHtml;
     }
-  }, [editorHtml]);
+    renderedHtmlRef.current = editorHtml;
+    if (editor && pendingSelectionRef.current) {
+      const { start, end } = pendingSelectionRef.current;
+      pendingSelectionRef.current = null;
+      editor.focus();
+      setEditorSelectionOffsets(editor, start, end);
+      selectionRef.current = { start, end };
+    }
+  }, [editorHtml, markdown]);
 
   useEffect(() => {
     onPackageChange?.((previous) => ({
@@ -314,14 +414,74 @@ function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatus
             {assets.length} {assets.length === 1 ? "asset" : "assets"} {isAssetShelfOpen ? "- hide" : "+ show"}
           </Button>
         </Stack>
+        <div className="EditorTools" role="group" aria-label="Markdown formatting">
+          <Form.Group controlId="markdown-heading">
+            <Form.Label visuallyHidden>Heading level</Form.Label>
+            <Form.Select value="" onChange={(event) => runCommand(`heading${event.target.value}`)}>
+              <option value="" disabled>Heading</option>
+              {[1, 2, 3, 4, 5, 6].map((level) => <option key={level} value={level}>Heading {level}</option>)}
+            </Form.Select>
+          </Form.Group>
+          {[
+            ["bold", "Bold", "Ctrl/Cmd+B"], ["italic", "Italic", "Ctrl/Cmd+I"],
+            ["link", "Link", "Ctrl/Cmd+K"], ["code", "Inline code", "Ctrl/Cmd+E"],
+            ["fence", "Code block"], ["quote", "Quote"], ["bullet", "Bullet list"],
+            ["ordered", "Numbered list"], ["task", "Task list"], ["table", "Table"],
+          ].map(([command, label, shortcut]) => (
+            <Button key={command} variant="light" onMouseDown={(event) => event.preventDefault()}
+              title={shortcut ? `${label} (${shortcut})` : label} onClick={() => runCommand(command)}>
+              {label}
+            </Button>
+          ))}
+          <Button variant="light" onClick={showFind} title="Find and replace (Ctrl/Cmd+F)">Find / Replace</Button>
+        </div>
+        {findOpen && (
+          <div className="EditorFind" role="search" aria-label="Find and replace"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setFindOpen(false);
+                editorElementRef.current.focus();
+                setEditorSelectionOffsets(editorElementRef.current, selectionRef.current.start, selectionRef.current.end);
+              } else if (event.key === "Enter") {
+                event.preventDefault();
+                selectMatch(event.shiftKey ? -1 : 1);
+              }
+            }}>
+            <Form.Group controlId="markdown-find">
+              <Form.Label>Find text</Form.Label>
+              <Form.Control ref={findInputRef} value={query} onChange={(event) => { setQuery(event.target.value); setActiveMatch(null); setFindStatus(""); }} />
+            </Form.Group>
+            <Form.Group controlId="markdown-replace">
+              <Form.Label>Replace with</Form.Label>
+              <Form.Control value={replacement} onChange={(event) => setReplacement(event.target.value)} />
+            </Form.Group>
+            <Form.Group controlId="markdown-match-case">
+              <Form.Check type="switch" label="Match case" checked={matchCase}
+                onChange={(event) => { setMatchCase(event.target.checked); setActiveMatch(null); setFindStatus(""); }} />
+            </Form.Group>
+            <div className="EditorFind_Actions">
+              <Button variant="light" disabled={!matches.length} onClick={() => selectMatch(-1)}>Previous</Button>
+              <Button variant="light" disabled={!matches.length} onClick={() => selectMatch(1)}>Next</Button>
+              <Button variant="light" disabled={!matches.length} onClick={() => replaceMatches(false)}>Replace</Button>
+              <Button variant="light" disabled={!matches.length} onClick={() => replaceMatches(true)}>Replace all</Button>
+              <Button variant="light" onClick={() => setFindOpen(false)}>Close find</Button>
+            </div>
+            <span role="status">{findStatus || (query ? `${matches.length} matches` : "Enter text to find")}</span>
+          </div>
+        )}
         {assets.length > 0 && isAssetShelfOpen && (
           <div id="editor-asset-shelf" className="EditorAssetShelf" aria-label="Workspace assets">
             <div className="EditorAssetShelf_Header">
               <span>INSERT ASSET</span>
               <small>Select an asset to place its Markdown reference</small>
             </div>
+            <Form.Group controlId="editor-asset-search" className="EditorAssetSearch">
+              <Form.Label visuallyHidden>Search workspace assets</Form.Label>
+              <Form.Control type="search" placeholder="Search assets by alias" value={assetQuery} onChange={(event) => setAssetQuery(event.target.value)} />
+            </Form.Group>
             <div className="EditorAssetShelf_List">
-              {assets.map(([alias, asset]) => (
+              {visibleAssets.length === 0 && <span role="status">No matching assets.</span>}
+              {visibleAssets.map(([alias, asset]) => (
                 <OverlayTrigger key={alias} placement="top" overlay={<Tooltip id={`editor-asset-preview-path-${alias}`}>{asset.resolvedPath || "Preview path unavailable"}</Tooltip>}>
                   <Button
                     variant="light"
@@ -357,38 +517,67 @@ function HASM_Markdown_Editor({ markdown, setMarkdown, onPackageChange, onStatus
             <div
               ref={(element) => {
                 editorElementRef.current = element;
-                onEditorReady?.(element);
+                onEditorReady?.(element, insertText);
               }}
-              contentEditable
+              contentEditable="plaintext-only"
               suppressContentEditableWarning
               role="textbox"
               aria-multiline="true"
               aria-label="Markdown editor"
+              onBeforeInput={(event) => {
+                beforeInputRef.current = rememberSelection();
+                if (event.nativeEvent.inputType === "historyUndo" || event.nativeEvent.inputType === "historyRedo") {
+                  event.preventDefault();
+                  moveHistory(event.nativeEvent.inputType === "historyRedo");
+                }
+              }}
+              onPaste={(event) => {
+                event.preventDefault();
+                insertText(event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n"));
+              }}
               onScroll={handleScroll}
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                const modifier = (event.ctrlKey || event.metaKey) && !event.altKey;
+                const key = event.key.toLowerCase();
+                if (modifier && (key === "z" || key === "y")) {
+                  event.preventDefault();
+                  moveHistory(key === "y" || event.shiftKey);
+                  return;
+                }
+                if (modifier && (key === "f" || key === "h")) {
+                  event.preventDefault();
+                  showFind();
+                  return;
+                }
+                const shortcut = { b: "bold", i: "italic", k: "link", e: "code" }[key];
+                if (modifier && !event.shiftKey && shortcut) {
+                  event.preventDefault();
+                  runCommand(shortcut);
+                  return;
+                }
                 if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
                   event.preventDefault();
                   event.stopPropagation();
                 }
-                if (event.key === "Enter") {
+                if (!modifier && !event.altKey && (event.key === "Enter" || event.key === "Tab")) {
                   event.preventDefault();
-                  document.execCommand("insertLineBreak");
-                  const nextMarkdown = event.currentTarget.innerText.replace(/\r/g, "");
-                  markdownRef.current = nextMarkdown;
-                  lastUserInputRef.current = nextMarkdown;
-                  setMarkdown(nextMarkdown);
-                  onStatusChange?.("Unsaved changes *");
+                  runCommand(event.key === "Tab" ? event.shiftKey ? "outdent" : "indent"
+                    : event.shiftKey ? "linebreak" : "enter");
                 }
               }}
               className="MarkdownSyntax_Input"
               onInput={(event) => {
                 const nextMarkdown = event.currentTarget.innerText.replace(/\r/g, "");
-                markdownRef.current = nextMarkdown;
-                lastUserInputRef.current = nextMarkdown;
-                setMarkdown(nextMarkdown);
-                onStatusChange?.(nextMarkdown === (currentPackage?.lastSavedContent ?? "") ? "Ready" : "Unsaved changes *");
+                const selection = getEditorSelectionOffsets(event.currentTarget) ?? selectionRef.current;
+                commitEdit({ text: nextMarkdown, ...selection }, { render: !event.nativeEvent.isComposing, before: beforeInputRef.current ?? selectionRef.current });
+                beforeInputRef.current = null;
               }}
-              onBlur={(event) => setEditorHtml(highlightMarkdown(event.currentTarget.innerText.replace(/\r/g, "")))}
+              onBlur={(event) => {
+                const selection = getEditorSelectionOffsets(event.currentTarget);
+                if (selection) selectionRef.current = selection;
+                setEditorHtml(highlightMarkdown(markdownRef.current));
+              }}
             />
           </div>
         </div>

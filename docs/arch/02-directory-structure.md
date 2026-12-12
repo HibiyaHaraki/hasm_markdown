@@ -13,6 +13,22 @@ The sequence flows and specifications referenced below correspond to:
 
 ---
 
+### Current authoring UI ownership
+
+- `src/HASM_Markdown_Editor.jsx`: contenteditable selection, formatting toolbar,
+  smart keys, find/replace, bounded session undo/redo, searchable asset shelf,
+  preview and autosave. `onEditorReady(element, insertText)` exposes the mounted
+  surface and history-aware insertion callback to the application shell.
+- `src/editorCommands.js`: pure Markdown transformations and literal search,
+  plus DOM offset measurement/restoration shared with diagnostic navigation.
+- `src/HASM_Markdown_Editor.css`: themed authoring controls and the asset-search
+  styles shared with `AssetWindow.jsx`.
+- `src/AssetWindow.jsx`: single-file registration, alias search, explicit existing
+  asset insertion and soft deletion.
+- `scripts/check-seq-md-02.mjs`: command edge cases and real browser
+  toolbar/keyboard/search/asset-insertion checks, alongside resolver and mocked
+  autosave tests. Existing MD-03 evaluates asset IPC operations.
+
 ## 1. High-Level Directory Overview
 
 ```text

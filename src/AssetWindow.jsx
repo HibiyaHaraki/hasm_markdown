@@ -11,13 +11,14 @@ function sanitizeAlias(filename) {
   return String(filename ?? "asset").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]/g, "_") || "asset";
 }
 
-// [REQ-MD-03-001][REQ-MD-03-002][REQ-MD-03-011][REQ-MD-03-012][REQ-MD-03-013][REQ-MD-03-015][REQ-MD-03-020][REQ-MD-03-021][REQ-MD-03-040]
+// [REQ-MD-03-001][REQ-MD-03-002][REQ-MD-03-011][REQ-MD-03-012][REQ-MD-03-013][REQ-MD-03-015][REQ-MD-03-020][REQ-MD-03-021][REQ-MD-03-040][REQ-MD-03-041]
 function AssetWindow({ currentPackage, markdown, onPackageChange, onInsertAsset, onClose }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [alias, setAlias] = useState("");
   const [aliasError, setAliasError] = useState("");
   const [status, setStatus] = useState("");
   const [progress, setProgress] = useState(null);
+  const [assetQuery, setAssetQuery] = useState("");
 
   const activeAssets = useMemo(
     () => Object.entries(currentPackage?.manifest?.assets ?? {}).filter(([, asset]) => !asset.isDeleted),
@@ -25,6 +26,7 @@ function AssetWindow({ currentPackage, markdown, onPackageChange, onInsertAsset,
   );
   const missingAssets = currentPackage?.missingAssets ?? [];
   const warnings = currentPackage?.warnings ?? [];
+  const visibleAssets = activeAssets.filter(([assetAlias]) => assetAlias.toLowerCase().includes(assetQuery.trim().toLowerCase()));
 
   useEffect(() => {
     if (!isTauriRuntime) return undefined;
@@ -160,8 +162,13 @@ function AssetWindow({ currentPackage, markdown, onPackageChange, onInsertAsset,
         </div>
       )}
       {status && <Alert variant="info" className="AssetWindow_Status mb-0" role="status">{status}</Alert>}
+      <Form.Group controlId="asset-window-search" className="EditorAssetSearch">
+        <Form.Label>Search assets</Form.Label>
+        <Form.Control type="search" value={assetQuery} onChange={(event) => setAssetQuery(event.target.value)} />
+      </Form.Group>
+      {visibleAssets.length === 0 && <span role="status">No matching assets.</span>}
       <ListGroup as="ul" className="AssetWindow_List">
-        {activeAssets.map(([assetAlias, asset]) => (
+        {visibleAssets.map(([assetAlias, asset]) => (
           <ListGroup.Item as="li" key={assetAlias} className="AssetWindow_AssetItem">
             <div className="AssetWindow_AssetRow">
               <OverlayTrigger placement="left" overlay={<Tooltip id={`asset-preview-path-${assetAlias}`}>{asset.resolvedPath || "Preview path unavailable"}</Tooltip>}>
@@ -170,6 +177,8 @@ function AssetWindow({ currentPackage, markdown, onPackageChange, onInsertAsset,
                   <small>Preview path</small>
                 </Button>
               </OverlayTrigger>
+              <Button variant="light" className="AssetWindow_InsertButton" aria-label={`Insert existing asset ${assetAlias}`}
+                onClick={() => onInsertAsset?.(assetAlias, asset)}>Insert</Button>
               <Button variant="outline-danger" className="AssetWindow_DeleteButton" onClick={() => deleteAsset(assetAlias)}>Delete</Button>
             </div>
           </ListGroup.Item>

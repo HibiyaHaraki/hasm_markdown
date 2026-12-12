@@ -4,6 +4,15 @@ This document defines the comprehensive test matrix, acceptance criteria, and tr
 
 The executable evaluation command is `npm run check:seq-md-03`. It reports each UI, browser, and Rust case individually using the fixed colored PASS/FAIL format. It uses a deterministic multi-asset browser fixture and the Rust suite covers alias reservation and deleted-reference line tracking.
 
+Alias search and existing-asset insertion (`REQ-MD-03-041`) are exercised by
+`TC-MD-03-EDIT-001` and `TC-MD-03-EDIT-002` in the
+[authoring regression cases](./11-EVL-MD-02_Editor.md#efficient-authoring-regression-cases),
+using `npm run check:seq-md-02`. Those cases cover positive insertion and
+negative deleted/no-match results in both asset surfaces. The attachment
+registration case below also checks each newly inserted reference and retains
+earlier references across successive registrations after multiline native input;
+preview failures include the fixture buffer and preview HTML for diagnosis.
+
 ---
 
 ## Preconditions and Verification
