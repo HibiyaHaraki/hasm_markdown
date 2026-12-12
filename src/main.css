@@ -709,6 +709,47 @@ button:disabled {
     min-width: max-content;
 }
 
+.Menu_SaveActions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 6px;
+}
+
+.Menu_SaveAction {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 5px 9px;
+    border: 1px solid var(--theme-border);
+    color: var(--theme-text);
+    background: var(--theme-surface);
+    font-size: 0.76rem;
+}
+
+.Menu_SaveAction svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+}
+
+.Menu_SaveAction:hover,
+.Menu_SaveAction:focus-visible {
+    border-color: var(--theme-accent-readable);
+    color: var(--theme-text);
+    background: var(--theme-soft);
+}
+
+.Menu_SaveAction:focus-visible {
+    outline: 2px solid var(--theme-accent-readable);
+    outline-offset: 2px;
+}
+
 .Menu_Mark {
     display: block;
     width: 14px;
@@ -1924,18 +1965,23 @@ html body .HASM_Markdown_Editor_ViewerCol_Viewer * {
         flex: 1 1 50%;
     }
 
-    .Menu_Toggle {
+    .Menu_SaveActions {
         order: 1;
+        margin-left: auto;
+    }
+
+    .Menu_Toggle {
+        order: 2;
     }
 
     .Menu_Diagnostics {
-        order: 2;
+        order: 3;
         margin-left: 0;
     }
 
     .Menu_Status {
-        order: 3;
-        flex: 1 1 0;
+        order: 4;
+        flex: 1 1 100%;
         min-width: 0;
         margin: 0;
         font-size: 0.78rem;

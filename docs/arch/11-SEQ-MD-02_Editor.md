@@ -63,7 +63,9 @@ the workspace UUID changes. Logs record command names/counts, never document,
 query, or replacement contents. No Tauri command, archive schema or save policy
 changes are required.
 
-The authoring controls wrap and use scroll-bounded toolbar/search areas.
+The authoring toolbar uses recognizable icons for formatting and find/replace
+actions, with accessible names and hover labels; the heading selector keeps
+its visible text label. The authoring controls wrap and use scroll-bounded toolbar/search areas.
 The editor column can scroll when controls exceed the available height, while
 the writing area retains a 10rem minimum height. New controls, focused inputs,
 disabled actions and heading options use opaque theme surfaces and readable

@@ -12,6 +12,11 @@ This sequence defines the execution lifecycle for persisting the active workspac
 
 External images remain bound to their absolute source paths during editing and are materialized into the selected folder or archive only during this save sequence. Their user-facing aliases and Markdown references remain unchanged.
 
+The application header keeps labeled **Save** and **Save as** buttons visible
+whenever the editor is open; users do not need to open the workspace menu to
+save. Save as continues to use the native destination dialog and existing
+save/export lifecycle.
+
 ---
 
 ## 2. Sequence Diagram
@@ -35,7 +40,7 @@ sequenceDiagram
         Toolbar->>React: Trigger Save Action (Target: Active targetPath)
         deactivate Toolbar
         activate React
-    else Scenario B: Export As ("Export / Save As" Menu Click)
+    else Scenario B: Export As ("Save as" Header Button Click)
         User->>Toolbar: Click "Export Package" Menu Item
         activate Toolbar
         Toolbar->>Rust: invoke("open_save_file_dialog")

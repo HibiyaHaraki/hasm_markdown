@@ -34,14 +34,6 @@ function stop(child) {
   });
 }
 
-async function openFileMenu(page) {
-  if (await page.locator(".GlobalMenu").count() === 0) {
-    await page.getByRole("button", { name: "Open workspace menu" }).click();
-  }
-  const fileToggle = page.getByRole("button", { name: /file/i });
-  if (await fileToggle.getAttribute("aria-expanded") !== "true") await fileToggle.click();
-}
-
 const vite = spawn(process.platform === "win32" ? "cmd.exe" : npmCommand,
   process.platform === "win32"
     ? ["/d", "/s", "/c", "npm run dev -- --host 127.0.0.1 --port 4176 --strictPort"]
@@ -78,12 +70,16 @@ try {
   });
   await page.goto(url, { waitUntil: "networkidle" });
 
+  await record("TC-MD-04-REACT-005", "Persistent Header Save Actions", async () => {
+    const actions = page.locator(".Menu_SaveActions");
+    assert(await actions.isVisible(), "save actions were not visible in the header");
+    assert(await actions.getByRole("button", { name: "Save", exact: true }).isVisible(), "Save button was not visible");
+    assert(await actions.getByRole("button", { name: "Save as", exact: true }).isVisible(), "Save as button was not visible");
+  });
   await record("TC-MD-04-REACT-001", "Save Progress Modal", async () => {
-    await openFileMenu(page);
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.locator(".Menu_SaveActions").getByRole("button", { name: "Save", exact: true }).click();
     await page.locator(".SaveProgress").waitFor();
     assert((await page.locator(".SaveProgress .progress-bar").getAttribute("aria-valuenow")) === "100", "progress did not reach 100%");
-    await page.getByRole("button", { name: "Close menu" }).click();
   });
   await record("TC-MD-04-E2E-001", "In-Place Save Invocation", async () => {
     const call = await page.evaluate(() => window.__md04Calls.find(({ command }) => command === "execute_package_save_or_export"));
@@ -98,8 +94,7 @@ try {
     assert((await page.locator(".EditorAssetShelf_Item strong").textContent()) === "active", "saved asset alias was not preserved");
   });
   await record("TC-MD-04-REACT-003", "Save As Cancellation", async () => {
-    await openFileMenu(page);
-    await page.getByRole("button", { name: "Save as", exact: true }).click();
+    await page.locator(".Menu_SaveActions").getByRole("button", { name: "Save as", exact: true }).click();
     assert((await page.evaluate(() => window.__md04Calls.filter(({ command }) => command === "execute_package_save_or_export").length)) === 1, "dialog cancellation started a save");
   });
   await browser.close();

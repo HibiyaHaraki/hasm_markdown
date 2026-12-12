@@ -410,6 +410,13 @@ async function checkBrowserContract() {
       await expectText("originalX");
     });
     await record("TC-MD-02-EDIT-008", "Every formatting control updates the real editor", async () => {
+      const tools = page.locator(".EditorTools .btn");
+      for (let index = 0; index < await tools.count(); index += 1) {
+        const tool = tools.nth(index);
+        assert(await tool.getAttribute("aria-label"), "an icon-only authoring control has no accessible name");
+        assert(await tool.getAttribute("title"), "an icon-only authoring control has no hover label");
+        assert(await tool.locator(".EditorTools_Icon").count() === 1, "an authoring control is missing its icon");
+      }
       for (const [label, expected] of [
         ["Inline code", "`word`"], ["Code block", "```\nword\n```"], ["Quote", "> word"],
         ["Bullet list", "- word"], ["Numbered list", "1. word"], ["Task list", "- [ ] word"],

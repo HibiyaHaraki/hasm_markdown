@@ -146,6 +146,34 @@ function Menu({
         <img className="Menu_Mark" src={hasmMarkdownLogo} alt="HASM Markdown" />
         <div><strong className="Menu_Title">HASM Markdown</strong><span className="Menu_Subtitle">Markdown Editor for HASM</span></div>
       </Navbar.Brand>
+      <ButtonGroup className="Menu_SaveActions" aria-label="Workspace save actions">
+        <Button
+          variant="outline-secondary"
+          className="Menu_SaveAction"
+          onClick={onSave}
+          disabled={saveDisabled}
+          title="Save current workspace"
+        >
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+            <path d="M4 3h13l3 3v15H4z" />
+            <path d="M8 3v6h8V3M8 21v-8h8v8" />
+          </svg>
+          <span>Save</span>
+        </Button>
+        <Button
+          variant="outline-secondary"
+          className="Menu_SaveAction"
+          onClick={onSaveAs}
+          disabled={saveDisabled}
+          title="Save a copy as a new package"
+        >
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+            <path d="M5 3h10l4 4v14H5z" />
+            <path d="M9 3v6h6V3M9 21v-6h6v6M12 11v6m-3-3h6" />
+          </svg>
+          <span>Save as</span>
+        </Button>
+      </ButtonGroup>
       <OverlayTrigger placement="bottom" overlay={<Tooltip id="workspace-target-path">{currentPackage?.targetPath || "No workspace target selected"}</Tooltip>}>
         <span className="Menu_Status" role={statusText.startsWith("Local autosave failed") ? "alert" : "status"} aria-live="polite" aria-atomic="true">{statusText}</span>
       </OverlayTrigger>
